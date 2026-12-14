@@ -1,0 +1,14 @@
+{
+  "name": "sooupify-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --no-warnings=ExperimentalWarning src/index.js",
+    "start": "NODE_ENV=production node --no-warnings=ExperimentalWarning src/index.js",
+    "seed": "node --no-warnings=ExperimentalWarning src/seed.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2"
+  }
+}
