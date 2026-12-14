@@ -4,6 +4,8 @@ import {
   Megaphone, LayoutTemplate, Heading, AlignLeft, Image, Columns2, LayoutGrid, Star, Sparkles,
   Quote, Images, HelpCircle, MousePointerClick, Mail, Play, MoveVertical, Minus, BadgeCheck, Timer,
 } from 'lucide-react';
+import { DEMO } from '../lib/env.js';
+import { fixAssets } from '../demo/assets.js';
 
 const BTN = [
   { key: 'buttonText', label: 'Texto del botón', type: 'text' },
@@ -260,6 +262,14 @@ export const BLOCKS = {
     ],
   },
 };
+
+// In demo mode there is no /api/placeholder endpoint: inline the sample art.
+if (DEMO) {
+  for (const def of Object.values(BLOCKS)) {
+    def.defaults = fixAssets(def.defaults);
+    for (const f of def.fields) if (f.newItem) f.newItem = fixAssets(f.newItem);
+  }
+}
 
 export const CATEGORIES = ['Secciones', 'Tienda', 'Básicos', 'Estructura'];
 

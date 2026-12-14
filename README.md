@@ -2,6 +2,10 @@
 
 Mi e‑commerce para pequeños negocios: una plataforma para crear tiendas online que une la **gestión de comercio** (productos, inventario, pedidos, checkout) con un **constructor visual** de arrastrar y soltar.
 
+**▶ Demo en vivo: https://alonsoou.github.io/sooupify/**: pulsa «Entrar con la cuenta demo» (`demo@sooupify.app` / `demo1234`) o crea tu propia cuenta.
+
+> La demo funciona entera en el navegador: GitHub Pages solo sirve archivos estáticos, así que el backend se ejecuta en el propio navegador y los datos se guardan en `localStorage` (cada visitante tiene los suyos). Para la versión multiusuario con servidor real, ver [Despliegue](#despliegue).
+
 ## Funcionalidades
 
 **Para los dueños de tiendas (`/app`)**
@@ -64,6 +68,13 @@ JWT_SECRET=un-secreto-largo PORT=4000 npm start
 ```
 
 Variables opcionales: `PORT`, `JWT_SECRET` (si no se define, se genera una y se guarda en `server/data/.secret`) y `DATA_DIR` (base de datos y subidas; por defecto `server/data`).
+
+## Despliegue
+
+| Opción | Qué incluye | Cómo |
+|---|---|---|
+| **GitHub Pages** (demo) | Toda la interfaz; los datos se guardan en el navegador de cada visitante | Automático: `.github/workflows/deploy-pages.yml` publica la rama `gh-pages` en cada push a `main`. En *Settings → Pages*, la fuente es la rama `gh-pages`. Compilación local: `npm run build:demo`. |
+| **Render** (completo) | Backend Node + SQLite y frontend, con datos compartidos | [Desplegar en Render](https://render.com/deploy?repo=https://github.com/alonsoou/sooupify) usa `render.yaml`. En el plan gratuito el disco no es persistente: añade un *Persistent Disk* y define `DATA_DIR` para conservar los datos. |
 
 ## Siguientes pasos
 

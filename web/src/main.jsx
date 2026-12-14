@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import './styles/app.css';
 import './styles/storefront.css';
 import { AuthProvider, useAuth } from './lib/auth.jsx';
+import { BASE } from './lib/env.js';
 import { ToastProvider } from './ui/ui.jsx';
 import Landing from './pages/Landing.jsx';
 import Auth from './pages/Auth.jsx';
@@ -64,7 +65,7 @@ function App() {
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={BASE || '/'}>
       <AuthProvider>
         <ToastProvider><App /></ToastProvider>
       </AuthProvider>

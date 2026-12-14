@@ -5,6 +5,7 @@ import { api } from '../lib/api.js';
 import { date } from '../lib/format.js';
 import { useToast } from '../ui/ui.jsx';
 import { NewPageModal } from '../builder/Builder.jsx';
+import { appUrl } from '../lib/env.js';
 
 export default function Pages() {
   const { store } = useOutletContext();
@@ -43,7 +44,7 @@ export default function Pages() {
                     <td className="num" onClick={(e) => e.stopPropagation()}>
                       <div className="row" style={{ justifyContent: 'flex-end', gap: 4 }}>
                         <Link className="btn btn-sm" to={`/app/${store.id}/builder/${p.id}`}><Paintbrush size={14} />Editar</Link>
-                        <a className="btn btn-ghost btn-icon btn-sm" href={url} target="_blank" rel="noreferrer" title="Ver"><ExternalLink size={14} /></a>
+                        <a className="btn btn-ghost btn-icon btn-sm" href={appUrl(url)} target="_blank" rel="noreferrer" title="Ver"><ExternalLink size={14} /></a>
                         <button className="btn btn-ghost btn-icon btn-sm" title="Duplicar" onClick={() => duplicate(p)}><Copy size={14} /></button>
                         {!p.isHome && <button className="btn btn-ghost btn-icon btn-sm btn-danger" title="Eliminar" onClick={() => remove(p)}><Trash2 size={14} /></button>}
                       </div>

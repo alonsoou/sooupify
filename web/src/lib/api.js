@@ -6,7 +6,16 @@ export class ApiError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 
+import { DEMO } from './env.js';
+
 export async function api(path, { method = 'GET', body, auth = true } = {}) {
+  if (DEMO) {
+    const { demoApi } = await import('../demo/demoApi.js');
+    try { return await demoApi(path, { method, body }); } catch (e) {
+      if (e.status === 401 && auth && getToken()) { setToken(null); window.dispatchEvent(new Event('sooupify:logout')); }
+      throw e;
+    }
+  }
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const token = getToken();

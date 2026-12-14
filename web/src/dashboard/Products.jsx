@@ -4,6 +4,7 @@ import { ChevronLeft, ExternalLink, ImagePlus, Loader2, Package, Plus, Search, T
 import { api } from '../lib/api.js';
 import { fromCents, money, toCents } from '../lib/format.js';
 import { Field, Toggle, useToast, useUpload } from '../ui/ui.jsx';
+import { appUrl } from '../lib/env.js';
 
 export function ProductList() {
   const { store } = useOutletContext();
@@ -125,7 +126,7 @@ export function ProductEdit() {
           <h1>{isNew ? 'Nuevo producto' : f.title || 'Producto'}</h1>
         </div>
         <div className="row">
-          {!isNew && f.status === 'active' && <a className="btn" href={`/s/${store.slug}/products/${slug}`} target="_blank" rel="noreferrer"><ExternalLink size={15} />Ver</a>}
+          {!isNew && f.status === 'active' && <a className="btn" href={appUrl(`/s/${store.slug}/products/${slug}`)} target="_blank" rel="noreferrer"><ExternalLink size={15} />Ver</a>}
           <button className="btn btn-primary" disabled={busy || !f.title.trim()}>{busy ? 'Guardando…' : 'Guardar'}</button>
         </div>
       </div>

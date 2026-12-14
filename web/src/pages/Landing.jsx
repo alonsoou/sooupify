@@ -3,6 +3,8 @@ import {
   ArrowRight, Check, CreditCard, LayoutGrid, MousePointer2, Package, Palette, Smartphone, Sparkles, Undo2, Zap,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
+import { DEMO } from '../lib/env.js';
+import { appUrl } from '../lib/env.js';
 
 export function Brand({ to = '/' }) {
   return (
@@ -76,12 +78,14 @@ export default function Landing() {
       </header>
 
       <section className="l-hero">
-        <div className="l-pill"><b>Nuevo</b> Editor visual con vista móvil en tiempo real</div>
+        {DEMO
+          ? <div className="l-pill"><b>Demo en vivo</b> Pruébalo todo: tus datos se guardan solo en este navegador</div>
+          : <div className="l-pill"><b>Nuevo</b> Editor visual con vista móvil en tiempo real</div>}
         <h1>Tu tienda online,<br /><em>diseñada a tu manera.</em></h1>
         <p>Sooupify une la potencia de una plataforma de e‑commerce con la libertad de un constructor visual. Sin código, sin plantillas rígidas.</p>
         <div className="l-cta">
           <Link className="btn btn-primary btn-lg" to={cta}>Crear mi tienda gratis <ArrowRight size={16} /></Link>
-          <a className="btn btn-lg" href="/s/casa-nordica" target="_blank" rel="noreferrer">Ver tienda de ejemplo</a>
+          <a className="btn btn-lg" href={appUrl('/s/casa-nordica')} target="_blank" rel="noreferrer">Ver tienda de ejemplo</a>
         </div>
       </section>
 

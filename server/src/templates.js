@@ -1,6 +1,7 @@
 // Starter templates applied when a store is created.
 // Blocks only carry the props that differ from the frontend defaults.
-import { uid } from './util.js';
+// Environment-agnostic (Node and browser): also used by the web demo mode.
+const uid = () => globalThis.crypto.randomUUID();
 
 const ph = (hue, shape = 'circle', tone = 'soft') => `/api/placeholder?h=${hue}&s=${shape}&t=${tone}`;
 const b = (type, props = {}, style = {}) => ({ id: uid().slice(0, 8), type, props, style });

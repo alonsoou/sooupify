@@ -1,0 +1,15 @@
+# One-click deploy of the full platform (Node backend + frontend) on Render:
+# https://render.com/deploy?repo=https://github.com/alonsoou/sooupify
+services:
+  - type: web
+    name: sooupify
+    runtime: node
+    plan: free
+    buildCommand: npm run install:all && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: JWT_SECRET
+        generateValue: true
