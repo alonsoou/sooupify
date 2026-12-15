@@ -4,6 +4,7 @@ import { ChevronLeft, ExternalLink, ImagePlus, Loader2, Package, Plus, Search, T
 import { api } from '../lib/api.js';
 import { fromCents, money, toCents } from '../lib/format.js';
 import { Field, Toggle, useToast, useUpload } from '../ui/ui.jsx';
+import VariantsEditor, { variantsFromForm, variantsToForm } from './VariantsEditor.jsx';
 import { appUrl } from '../lib/env.js';
 
 export function ProductList() {
@@ -50,10 +51,10 @@ export function ProductList() {
                   </td>
                   <td><span className={`badge ${p.status === 'active' ? 'badge-ok' : 'badge-muted'}`}>{p.status === 'active' ? 'Activo' : 'Borrador'}</span></td>
                   <td className={p.trackStock && p.stock <= 5 ? '' : 'muted'} style={p.trackStock && p.stock <= 5 ? { color: 'var(--warn)' } : undefined}>
-                    {p.trackStock ? `${p.stock} en stock` : 'Sin seguimiento'}
+                    {p.trackStock ? `${p.stock} en stock` : 'Sin seguimiento'}{p.variants?.length > 0 && <span className="small muted"> · {p.variants.length} variantes</span>}
                   </td>
                   <td className="muted">{p.category || '—'}</td>
-                  <td className="num">{money(p.price, store.currency)}</td>
+                  <td className="num">{p.priceVaries ? 'Desde ' : ''}{money(p.price, store.currency)}</td>
                 </tr>
               ))}
             </tbody>
@@ -64,7 +65,7 @@ export function ProductList() {
   );
 }
 
-const EMPTY = { title: '', description: '', price: '', compareAtPrice: '', images: [], stock: 0, trackStock: true, sku: '', category: '', status: 'active' };
+const EMPTY = { title: '', description: '', price: '', compareAtPrice: '', images: [], stock: 0, trackStock: true, sku: '', category: '', status: 'active', options: [], variants: [] };
 
 export function ProductEdit() {
   const { store } = useOutletContext();
@@ -83,17 +84,21 @@ export function ProductEdit() {
     if (isNew) return;
     api(`/stores/${store.id}/products/${productId}`).then(({ product: p }) => {
       setSlug(p.slug);
-      setF({ ...p, price: fromCents(p.price), compareAtPrice: fromCents(p.compareAtPrice) });
+      setF({ ...p, price: fromCents(p.price), compareAtPrice: fromCents(p.compareAtPrice), options: p.options || [], variants: variantsToForm(p.variants) });
     }).catch((e) => { toast(e.message, 'error'); navigate(`/app/${store.id}/products`); });
   }, [productId]); // eslint-disable-line
 
   if (!f) return <div className="page-loader"><div className="spinner" /></div>;
   const set = (k) => (e) => setF({ ...f, [k]: e?.target ? e.target.value : e });
+  const hasVariants = f.variants.length > 0;
 
   const save = async (e) => {
     e.preventDefault();
     setBusy(true);
-    const body = { ...f, price: toCents(f.price), compareAtPrice: f.compareAtPrice === '' ? null : toCents(f.compareAtPrice), stock: Number(f.stock) || 0 };
+    const body = {
+      ...f, price: toCents(f.price), compareAtPrice: f.compareAtPrice === '' ? null : toCents(f.compareAtPrice), stock: Number(f.stock) || 0,
+      variants: variantsFromForm(f.variants),
+    };
     try {
       if (isNew) {
         const { product } = await api(`/stores/${store.id}/products`, { method: 'POST', body });
@@ -102,6 +107,8 @@ export function ProductEdit() {
       } else {
         const { product } = await api(`/stores/${store.id}/products/${productId}`, { method: 'PUT', body });
         setSlug(product.slug);
+        // keep server-assigned variant ids and derived price/stock
+        setF((x) => ({ ...x, price: fromCents(product.price), compareAtPrice: fromCents(product.compareAtPrice), stock: product.stock, options: product.options, variants: variantsToForm(product.variants) }));
         toast('Producto guardado');
       }
     } catch (err) { toast(err.message, 'error'); } finally { setBusy(false); }
@@ -161,20 +168,27 @@ export function ProductEdit() {
             </div>
           </div>
           <div className="card">
-            <div className="card-head"><h3>Precio</h3></div>
+            <div className="card-head"><h3>Precio</h3>{hasVariants && <span className="small muted">Se gestiona en cada variante</span>}</div>
             <div className="card-body">
               <div className="cols-2">
-                <Field label="Precio"><div className="input-group"><span className="addon">{store.currency}</span><input className="input" inputMode="decimal" value={f.price} onChange={set('price')} placeholder="0.00" /></div></Field>
+                <Field label={hasVariants ? 'Precio base (para nuevas variantes)' : 'Precio'}><div className="input-group"><span className="addon">{store.currency}</span><input className="input" inputMode="decimal" value={f.price} onChange={set('price')} placeholder="0.00" /></div></Field>
                 <Field label="Precio anterior" hint="Se muestra tachado (oferta)"><div className="input-group"><span className="addon">{store.currency}</span><input className="input" inputMode="decimal" value={f.compareAtPrice ?? ''} onChange={set('compareAtPrice')} placeholder="0.00" /></div></Field>
               </div>
             </div>
           </div>
+          <VariantsEditor
+            options={f.options} variants={f.variants} images={f.images} currency={store.currency}
+            base={{ price: f.price, compareAtPrice: f.compareAtPrice, stock: hasVariants ? 0 : f.stock }}
+            onChange={(options, variants) => setF((x) => ({ ...x, options, variants }))}
+          />
           <div className="card">
             <div className="card-head"><h3>Inventario</h3></div>
             <div className="card-body">
               <div className="toggle-row"><span className="label">Controlar stock</span><Toggle checked={f.trackStock} onChange={set('trackStock')} /></div>
               <div className="cols-2">
-                <Field label="Cantidad disponible"><input className="input" type="number" min="0" value={f.stock} onChange={set('stock')} disabled={!f.trackStock} /></Field>
+                {hasVariants
+                  ? <Field label="Cantidad disponible" hint="Suma del stock de todas las variantes"><input className="input" value={f.variants.reduce((a, v) => a + (Number(v.stock) || 0), 0)} disabled /></Field>
+                  : <Field label="Cantidad disponible"><input className="input" type="number" min="0" value={f.stock} onChange={set('stock')} disabled={!f.trackStock} /></Field>}
                 <Field label="SKU"><input className="input" value={f.sku} onChange={set('sku')} placeholder="Opcional" /></Field>
               </div>
             </div>

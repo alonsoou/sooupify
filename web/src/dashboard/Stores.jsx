@@ -8,6 +8,7 @@ import { Field, Modal, Toggle, useToast } from '../ui/ui.jsx';
 import { Brand } from '../pages/Landing.jsx';
 
 const TEMPLATES = [
+  { key: 'relojes', name: 'Relojes', bg: '#f8f7f4', fg: '#121212', bars: ['#111', '#b8975a', '#e4e1d8'] },
   { key: 'minimal', name: 'Minimal', bg: '#ffffff', fg: '#111111', bars: ['#111', '#e5e5e5', '#e5e5e5'] },
   { key: 'moda', name: 'Moda', bg: '#faf7f2', fg: '#1c1917', bars: ['#1c1917', '#c2a383', '#e7e0d4'] },
   { key: 'tech', name: 'Tech', bg: '#f3f5fa', fg: '#0b1220', bars: ['#2f5bff', '#c9d3f5', '#e4e9f7'] },
@@ -16,7 +17,7 @@ const TEMPLATES = [
 export function CreateStoreModal({ onClose }) {
   const navigate = useNavigate();
   const toast = useToast();
-  const [f, setF] = useState({ name: '', template: 'minimal', currency: 'EUR', sampleProducts: true });
+  const [f, setF] = useState({ name: '', template: 'relojes', currency: 'EUR', sampleProducts: true });
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e?.preventDefault();
@@ -34,7 +35,7 @@ export function CreateStoreModal({ onClose }) {
       <form onSubmit={submit} className="stack" style={{ gap: 16 }}>
         <Field label="Nombre de la tienda"><input className="input" autoFocus value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ej. Casa Nórdica" /></Field>
         <Field label="Plantilla de inicio">
-          <div className="tpl-grid">
+          <div className="tpl-grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
             {TEMPLATES.map((t) => (
               <button type="button" key={t.key} className={`tpl ${f.template === t.key ? 'on' : ''}`} onClick={() => setF({ ...f, template: t.key })}>
                 <div className="tpl-preview" style={{ background: t.bg }}>

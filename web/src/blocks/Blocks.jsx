@@ -65,12 +65,28 @@ export function ProductCard({ p, ctx, style = 'minimal' }) {
       <div className="sf-card-body">
         <div className="sf-card-title">{p.title}</div>
         <div className="sf-price">
-          <span>{money(p.price, cur)}</span>
+          <span>{p.priceVaries ? 'Desde ' : ''}{money(p.price, cur)}</span>
           {sale && <s>{money(p.compareAtPrice, cur)}</s>}
         </div>
+        <CardSwatches p={p} />
       </div>
     </SLink>
   );
+}
+
+/** Colour dots (or option count) under a product card. */
+function CardSwatches({ p }) {
+  const opt = p.options?.find((o) => o.display === 'swatch');
+  if (opt) {
+    return (
+      <div className="sf-card-swatches" aria-label={`${opt.values.length} colores`}>
+        {opt.values.slice(0, 5).map((v) => <span key={v} title={v} style={{ background: opt.swatches?.[v] || '#ccc' }} />)}
+        {opt.values.length > 5 && <em>+{opt.values.length - 5}</em>}
+      </div>
+    );
+  }
+  const first = p.options?.[0];
+  return first ? <div className="sf-card-options">{first.name}: {first.values.slice(0, 4).join(' · ')}{first.values.length > 4 ? ' …' : ''}</div> : null;
 }
 
 function SectionHead({ title, subtitle, align = 'center' }) {
@@ -184,12 +200,16 @@ R.featuredProduct = ({ p, ctx }) => {
       <div className="sf-split-copy">
         {p.eyebrow && <div className="sf-eyebrow">{p.eyebrow}</div>}
         <h2 className="sf-h2">{prod.title}</h2>
-        <div className="sf-price sf-price-lg"><span>{money(prod.price, ctx.store?.currency)}</span>{sale && <s>{money(prod.compareAtPrice, ctx.store?.currency)}</s>}</div>
+        <div className="sf-price sf-price-lg"><span>{prod.priceVaries ? 'Desde ' : ''}{money(prod.price, ctx.store?.currency)}</span>{sale && <s>{money(prod.compareAtPrice, ctx.store?.currency)}</s>}</div>
         <div className="sf-prose"><Paragraphs text={prod.description} ctx={ctx} /></div>
         <div className="sf-actions">
-          <button className="sf-btn sf-btn-primary" onClick={() => ctx.mode !== 'edit' && ctx.addToCart?.(prod)}>
-            <ShoppingBag size={16} /> Añadir al carrito
-          </button>
+          {prod.variants?.length ? (
+            <SLink to={`/products/${prod.slug}`} ctx={ctx} className="sf-btn sf-btn-primary"><ShoppingBag size={16} /> Elegir opciones</SLink>
+          ) : (
+            <button className="sf-btn sf-btn-primary" onClick={() => ctx.mode !== 'edit' && ctx.addToCart?.(prod)}>
+              <ShoppingBag size={16} /> Añadir al carrito
+            </button>
+          )}
           <SLink to={`/products/${prod.slug}`} ctx={ctx} className="sf-btn sf-btn-ghost">Ver detalles</SLink>
         </div>
       </div>

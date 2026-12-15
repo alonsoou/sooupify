@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { db, orderOut, pageOut, productOut, storeOut, tx } from '../db.js';
 import { THEMES, templatePages, templateProducts } from '../templates.js';
 import { bad, int, notFound, requireAuth, requireStore, str, uid, uniqueSlug, wrap } from '../util.js';
+import { VariantError, normalizeOptions, normalizeVariants, summarize } from '../variants.js';
 
 const r = Router();
 r.use(requireAuth);
@@ -31,7 +32,7 @@ r.get('/', (req, res) => {
 r.post('/', wrap((req, res) => {
   const name = str(req.body.name, 80);
   if (!name) throw bad('El nombre de la tienda es obligatorio');
-  const template = THEMES[req.body.template] ? req.body.template : 'minimal';
+  const template = THEMES[req.body.template] ? req.body.template : 'relojes';
   const currency = CURRENCIES.includes(req.body.currency) ? req.body.currency : 'EUR';
   const id = uid();
   const slug = uniqueSlug('stores', req.body.slug || name);
@@ -45,9 +46,10 @@ r.post('/', wrap((req, res) => {
       insP.run(uid(), id, p.title, p.slug, JSON.stringify(p.blocks), p.isHome ? 1 : 0, p.inNav ? 1 : 0, p.position);
     }
     if (req.body.sampleProducts !== false) {
-      const insProd = db.prepare('INSERT INTO products (id, store_id, title, slug, description, price, compare_at_price, images, stock, category) VALUES (?,?,?,?,?,?,?,?,?,?)');
+      const insProd = db.prepare('INSERT INTO products (id, store_id, title, slug, description, price, compare_at_price, images, stock, category, options, variants) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)');
       for (const p of templateProducts(template)) {
-        insProd.run(uid(), id, p.title, uniqueSlug('products', p.title, id), p.description, p.price, p.compareAtPrice, JSON.stringify(p.images), p.stock, p.category);
+        insProd.run(uid(), id, p.title, uniqueSlug('products', p.title, id), p.description, p.price, p.compareAtPrice ?? null,
+          JSON.stringify(p.images), p.stock, p.category, JSON.stringify(p.options || []), JSON.stringify(p.variants || []));
       }
     }
   });
@@ -114,7 +116,7 @@ function readProduct(b, existing = {}) {
   const title = b.title !== undefined ? str(b.title, 150) : existing.title;
   if (!title) throw bad('El título es obligatorio');
   const images = Array.isArray(b.images) ? b.images.map((x) => str(x, 500)).filter(Boolean).slice(0, 12) : null;
-  return {
+  const p = {
     title,
     description: b.description !== undefined ? str(b.description, 5000) : existing.description ?? '',
     price: b.price !== undefined ? int(b.price, { min: 0, max: 1e9 }) : existing.price ?? 0,
@@ -127,7 +129,25 @@ function readProduct(b, existing = {}) {
     sku: b.sku !== undefined ? str(b.sku, 64) : existing.sku ?? '',
     category: b.category !== undefined ? str(b.category, 64) : existing.category ?? '',
     status: ['active', 'draft'].includes(b.status) ? b.status : existing.status ?? 'active',
+    options: existing.options ?? '[]',
+    variants: existing.variants ?? '[]',
   };
+  // Options & variants: when present, product price/stock are derived from them.
+  if (b.options !== undefined || b.variants !== undefined) {
+    try {
+      const options = normalizeOptions(b.options !== undefined ? b.options : JSON.parse(p.options));
+      const variants = normalizeVariants(b.variants !== undefined ? b.variants : JSON.parse(p.variants), options,
+        { price: p.price, compareAtPrice: p.compareAtPrice, stock: p.stock }, () => uid().slice(0, 8));
+      p.options = JSON.stringify(options);
+      p.variants = JSON.stringify(variants);
+    } catch (e) {
+      if (e instanceof VariantError) throw bad(e.message);
+      throw e;
+    }
+  }
+  const sum = summarize(JSON.parse(p.variants));
+  if (sum) Object.assign(p, { price: sum.price, compareAtPrice: sum.compareAtPrice, stock: sum.stock });
+  return p;
 }
 
 r.get('/:storeId/products', requireStore, (req, res) => {
@@ -140,8 +160,8 @@ r.post('/:storeId/products', requireStore, wrap((req, res) => {
   const p = readProduct(req.body);
   const id = uid();
   const slug = uniqueSlug('products', req.body.slug || p.title, req.store.id);
-  db.prepare(`INSERT INTO products (id, store_id, title, slug, description, price, compare_at_price, images, stock, track_stock, sku, category, status)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id, req.store.id, p.title, slug, p.description, p.price, p.compareAtPrice, p.images, p.stock, p.trackStock, p.sku, p.category, p.status);
+  db.prepare(`INSERT INTO products (id, store_id, title, slug, description, price, compare_at_price, images, stock, track_stock, sku, category, status, options, variants)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id, req.store.id, p.title, slug, p.description, p.price, p.compareAtPrice, p.images, p.stock, p.trackStock, p.sku, p.category, p.status, p.options, p.variants);
   res.status(201).json({ product: productOut(db.prepare('SELECT * FROM products WHERE id = ?').get(id)) });
 }));
 
@@ -157,8 +177,8 @@ r.put('/:storeId/products/:productId', requireStore, wrap((req, res) => {
   const ex = getProduct(req);
   const p = readProduct(req.body, ex);
   const slug = req.body.slug && req.body.slug !== ex.slug ? uniqueSlug('products', req.body.slug, req.store.id, ex.id) : ex.slug;
-  db.prepare(`UPDATE products SET title=?, slug=?, description=?, price=?, compare_at_price=?, images=?, stock=?, track_stock=?, sku=?, category=?, status=? WHERE id=?`)
-    .run(p.title, slug, p.description, p.price, p.compareAtPrice, p.images, p.stock, p.trackStock, p.sku, p.category, p.status, ex.id);
+  db.prepare(`UPDATE products SET title=?, slug=?, description=?, price=?, compare_at_price=?, images=?, stock=?, track_stock=?, sku=?, category=?, status=?, options=?, variants=? WHERE id=?`)
+    .run(p.title, slug, p.description, p.price, p.compareAtPrice, p.images, p.stock, p.trackStock, p.sku, p.category, p.status, p.options, p.variants, ex.id);
   res.json({ product: productOut(db.prepare('SELECT * FROM products WHERE id = ?').get(ex.id)) });
 }));
 

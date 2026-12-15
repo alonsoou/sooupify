@@ -4,8 +4,9 @@
 import { ApiError } from '../lib/api.js';
 import { THEMES, templatePages, templateProducts } from '../../../server/src/templates.js';
 import { fixAssets } from './assets.js';
+import { VariantError, normalizeOptions, normalizeVariants, summarize, variantTitle } from '../../../server/src/variants.js';
 
-const KEY = 'sooupify_demo_db_v1';
+const KEY = 'sooupify_demo_db_v2';
 const uid = () => crypto.randomUUID();
 const now = (offsetDays = 0) => new Date(Date.now() + offsetDays * 864e5).toISOString().slice(0, 19).replace('T', ' ');
 const clone = (v) => structuredClone(v);
@@ -46,12 +47,14 @@ function uniqueSlug(list, base, excludeId = null) {
 const str = (v, max = 500) => (v == null ? '' : String(v).trim().slice(0, max));
 const int = (v, min = 0, max = 1e9, def = 0) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
 const isEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
-const strip = ({ ownerId, storeId, passwordHash, orderSeq, ...rest }) => rest;
+const strip = ({ ownerId, storeId, passwordHash, orderSeq, ...rest }) => (
+  Array.isArray(rest.variants) ? { ...rest, priceVaries: rest.variants.some((v) => v.price !== rest.variants[0].price) } : rest
+);
 
 const DEFAULT_SETTINGS = { shippingRate: 495, freeShippingOver: 5000, contactEmail: '', footerText: '', social: { instagram: '', tiktok: '', x: '' } };
 
-function createStore(user, { name, template = 'minimal', currency = 'EUR', sampleProducts = true, slug }) {
-  const tpl = THEMES[template] ? template : 'minimal';
+function createStore(user, { name, template = 'relojes', currency = 'EUR', sampleProducts = true, slug }) {
+  const tpl = THEMES[template] ? template : 'relojes';
   const store = {
     id: uid(), ownerId: user.id, name, slug: uniqueSlug(db.stores, slug || name), description: `Tienda online de ${name}`,
     currency, logo: '', theme: clone(THEMES[tpl]), settings: { ...clone(DEFAULT_SETTINGS), contactEmail: user.email },
@@ -66,25 +69,27 @@ function createStore(user, { name, template = 'minimal', currency = 'EUR', sampl
       db.products.push({
         id: uid(), storeId: store.id, title: p.title, slug: uniqueSlug(db.products.filter((x) => x.storeId === store.id), p.title),
         description: p.description, price: p.price, compareAtPrice: p.compareAtPrice ?? null, images: fixAssets(p.images),
-        stock: p.stock, trackStock: true, sku: '', category: p.category, status: 'active', createdAt: now(-i / 1000),
+        options: p.options || [], variants: fixAssets(p.variants || []),
+        stock: p.stock, trackStock: true, sku: '', category: p.category, status: 'active', createdAt: now(-i / 100000),
       });
     });
   }
   return store;
 }
 
-function seed() {
-  const user = { id: uid(), email: 'demo@sooupify.app', name: 'Demo', passwordHash: 'd5e5b4b1-seed' };
-  db.users.push(user);
-  const store = createStore(user, { name: 'Casa Nórdica', slug: 'casa-nordica' });
-  store.description = 'Objetos de diseño para el hogar';
-  store.settings.social.instagram = 'casanordica';
+function seedOrders(store) {
   const products = db.products.filter((p) => p.storeId === store.id);
   const names = ['Lucía Martín', 'Javier Ruiz', 'Ana Pérez', 'Marta Gil', 'Pablo Soto', 'Elena Vidal', 'Diego Lara'];
   const statuses = ['paid', 'paid', 'fulfilled', 'fulfilled', 'fulfilled', 'pending', 'cancelled'];
   for (let i = 0; i < 18; i++) {
     const picks = products.filter((_, j) => (i + j) % 3 === 0).slice(0, 1 + (i % 3));
-    const items = picks.map((p) => ({ productId: p.id, title: p.title, price: p.price, quantity: 1 + (i % 2), image: p.images[0] }));
+    const items = picks.map((p, j) => {
+      const v = p.variants.length ? p.variants[(i + j * 5) % p.variants.length] : null;
+      return {
+        productId: p.id, title: p.title, price: v ? v.price : p.price, quantity: 1 + (i % 2), image: v?.image || p.images[0],
+        ...(v ? { variantId: v.id, variantTitle: variantTitle(v.values) } : {}),
+      };
+    });
     const subtotal = items.reduce((a, x) => a + x.price * x.quantity, 0);
     const shipping = subtotal >= 5000 ? 0 : 495;
     const n = names[i % names.length];
@@ -95,6 +100,20 @@ function seed() {
     });
   }
   store.orderSeq = 1018;
+}
+
+function seed() {
+  const user = { id: uid(), email: 'demo@sooupify.app', name: 'Demo', passwordHash: 'd5e5b4b1-seed' };
+  db.users.push(user);
+  const home = createStore(user, { name: 'Casa Nórdica', slug: 'casa-nordica', template: 'minimal' });
+  home.description = 'Objetos de diseño para el hogar';
+  home.settings.social.instagram = 'casanordica';
+  home.createdAt = now(-1);
+  seedOrders(home);
+  const watches = createStore(user, { name: 'Tempo Relojes', slug: 'tempo', template: 'relojes' });
+  watches.description = 'Relojes en tu tamaño, tu color y tu correa';
+  watches.settings.social.instagram = 'tempo.relojes';
+  seedOrders(watches);
   persist();
 }
 
@@ -230,7 +249,7 @@ const sortOrders = (l) => [...l].sort((a, b) => b.createdAt.localeCompare(a.crea
 function readProduct(b, ex = {}) {
   const title = b.title !== undefined ? str(b.title, 150) : ex.title;
   if (!title) bad('El título es obligatorio');
-  return {
+  const p = {
     title,
     description: b.description !== undefined ? str(b.description, 5000) : ex.description ?? '',
     price: b.price !== undefined ? int(b.price) : ex.price ?? 0,
@@ -241,7 +260,22 @@ function readProduct(b, ex = {}) {
     sku: b.sku !== undefined ? str(b.sku, 64) : ex.sku ?? '',
     category: b.category !== undefined ? str(b.category, 64) : ex.category ?? '',
     status: ['active', 'draft'].includes(b.status) ? b.status : ex.status ?? 'active',
+    options: ex.options ?? [],
+    variants: ex.variants ?? [],
   };
+  if (b.options !== undefined || b.variants !== undefined) {
+    try {
+      p.options = normalizeOptions(b.options !== undefined ? b.options : p.options);
+      p.variants = normalizeVariants(b.variants !== undefined ? b.variants : p.variants, p.options,
+        { price: p.price, compareAtPrice: p.compareAtPrice, stock: p.stock }, () => uid().slice(0, 8));
+    } catch (e) {
+      if (e instanceof VariantError) bad(e.message);
+      throw e;
+    }
+  }
+  const sum = summarize(p.variants);
+  if (sum) Object.assign(p, { price: sum.price, compareAtPrice: sum.compareAtPrice, stock: sum.stock });
+  return p;
 }
 const storeProducts = (sid) => db.products.filter((x) => x.storeId === sid);
 const getProduct = (sid, id) => db.products.find((x) => x.id === id && x.storeId === sid) || fail(404, 'Producto no encontrado');
@@ -389,13 +423,31 @@ on('POST', '/public/stores/:slug/checkout', ({ p, body }) => {
     const prod = storeProducts(s.id).find((x) => x.id === String(l.productId) && x.status === 'active');
     if (!prod) bad('Un producto del carrito ya no está disponible');
     const quantity = int(l.quantity, 1, 99, 1);
-    if (prod.trackStock && prod.stock < quantity) bad(`Stock insuficiente de «${prod.title}»`);
-    return [prod, quantity];
+    let variant = null;
+    if (prod.variants?.length) {
+      variant = prod.variants.find((v) => v.id === String(l.variantId || ''));
+      if (!variant) bad(`Elige una opción válida de «${prod.title}»`);
+    }
+    return [prod, variant, quantity];
   });
-  for (const [prod, quantity] of plan) {
-    if (prod.trackStock) prod.stock -= quantity;
-    items.push({ productId: prod.id, title: prod.title, price: prod.price, quantity, image: prod.images[0] || '' });
-    subtotal += prod.price * quantity;
+  // validate stock for all lines (same variant may appear twice) before touching anything
+  const need = new Map();
+  for (const [prod, variant, quantity] of plan) {
+    const k = variant ? variant.id : prod.id;
+    need.set(k, (need.get(k) || 0) + quantity);
+    const available = variant ? variant.stock : prod.stock;
+    if (prod.trackStock && available < need.get(k)) bad(`Stock insuficiente de «${prod.title}${variant ? ` · ${variantTitle(variant.values)}` : ''}»`);
+  }
+  for (const [prod, variant, quantity] of plan) {
+    if (prod.trackStock) {
+      if (variant) { variant.stock -= quantity; prod.stock = summarize(prod.variants).stock; } else prod.stock -= quantity;
+    }
+    const price = variant ? variant.price : prod.price;
+    items.push({
+      productId: prod.id, title: prod.title, price, quantity, image: variant?.image || prod.images[0] || '',
+      ...(variant ? { variantId: variant.id, variantTitle: variantTitle(variant.values) } : {}),
+    });
+    subtotal += price * quantity;
   }
   const st = s.settings || {};
   const shipping = st.freeShippingOver > 0 && subtotal >= st.freeShippingOver ? 0 : int(st.shippingRate);

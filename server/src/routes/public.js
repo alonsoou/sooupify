@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { db, orderOut, pageOut, productOut, storeOut, tx } from '../db.js';
 import { bad, int, isEmail, notFound, str, uid, wrap } from '../util.js';
+import { summarize, variantTitle } from '../variants.js';
 
 const r = Router();
 
@@ -62,15 +63,30 @@ r.post('/stores/:slug/checkout', loadStore, wrap((req, res) => {
   const order = tx(() => {
     const items = [];
     let subtotal = 0;
+    const save = db.prepare('UPDATE products SET stock = ?, variants = ? WHERE id = ?');
     for (const l of lines) {
       const p = getP.get(String(l.productId), req.store.id);
       if (!p) throw bad('Un producto del carrito ya no está disponible');
       const quantity = int(l.quantity, { min: 1, max: 99, def: 1 });
-      if (p.track_stock && p.stock < quantity) throw bad(`Stock insuficiente de «${p.title}»`);
-      if (p.track_stock) db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?').run(quantity, p.id);
-      const image = JSON.parse(p.images)[0] || '';
-      items.push({ productId: p.id, title: p.title, price: p.price, quantity, image });
-      subtotal += p.price * quantity;
+      const variants = JSON.parse(p.variants || '[]');
+      let price = p.price; let image = JSON.parse(p.images)[0] || ''; let variant = null;
+      if (variants.length) {
+        variant = variants.find((v) => v.id === String(l.variantId || ''));
+        if (!variant) throw bad(`Elige una opción válida de «${p.title}»`);
+        if (p.track_stock && variant.stock < quantity) throw bad(`Stock insuficiente de «${p.title} · ${variantTitle(variant.values)}»`);
+        if (p.track_stock) variant.stock -= quantity;
+        price = variant.price; image = variant.image || image;
+        // saved per line, so a later line of the same product reads the updated stock
+        save.run(p.track_stock ? summarize(variants).stock : p.stock, JSON.stringify(variants), p.id);
+      } else {
+        if (p.track_stock && p.stock < quantity) throw bad(`Stock insuficiente de «${p.title}»`);
+        if (p.track_stock) db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?').run(quantity, p.id);
+      }
+      items.push({
+        productId: p.id, title: p.title, price, quantity, image,
+        ...(variant ? { variantId: variant.id, variantTitle: variantTitle(variant.values) } : {}),
+      });
+      subtotal += price * quantity;
     }
     const free = settings.freeShippingOver > 0 && subtotal >= settings.freeShippingOver;
     const shipping = free ? 0 : int(settings.shippingRate, { min: 0, def: 0 });

@@ -1,26 +1,32 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 const CartCtx = createContext(null);
-const key = (slug) => `sooupify_cart_${slug}`;
+const storageKey = (slug) => `sooupify_cart_${slug}`;
 
 export function CartProvider({ slug, children }) {
   const [items, setItems] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(key(slug))) || []; } catch { return []; }
+    try { return JSON.parse(localStorage.getItem(storageKey(slug))) || []; } catch { return []; }
   });
   const [open, setOpen] = useState(false);
-  useEffect(() => { localStorage.setItem(key(slug), JSON.stringify(items)); }, [slug, items]);
+  useEffect(() => { localStorage.setItem(storageKey(slug), JSON.stringify(items)); }, [slug, items]);
 
-  const add = useCallback((p, quantity = 1) => {
+  // One line per product + variant. `key` identifies the line.
+  const add = useCallback((p, quantity = 1, variant = null) => {
+    const key = `${p.id}:${variant?.id || ''}`;
     setItems((list) => {
-      const max = p.trackStock ? p.stock : 99;
-      const ex = list.find((i) => i.productId === p.id);
-      if (ex) return list.map((i) => (i.productId === p.id ? { ...i, quantity: Math.min(max, i.quantity + quantity) } : i));
-      return [...list, { productId: p.id, slug: p.slug, title: p.title, price: p.price, image: p.images?.[0] || '', quantity: Math.min(max, quantity), max }];
+      const max = p.trackStock ? (variant ? variant.stock : p.stock) : 99;
+      const ex = list.find((i) => (i.key ?? i.productId) === key);
+      if (ex) return list.map((i) => ((i.key ?? i.productId) === key ? { ...i, quantity: Math.min(max, i.quantity + quantity) } : i));
+      return [...list, {
+        key, productId: p.id, variantId: variant?.id || null, variantTitle: variant ? variant.values.join(' / ') : '',
+        slug: p.slug, title: p.title, price: variant ? variant.price : p.price,
+        image: variant?.image || p.images?.[0] || '', quantity: Math.min(max, quantity), max,
+      }];
     });
     setOpen(true);
   }, []);
-  const update = useCallback((id, quantity) => setItems((l) => l.map((i) => (i.productId === id ? { ...i, quantity: Math.max(1, Math.min(i.max ?? 99, quantity)) } : i))), []);
-  const remove = useCallback((id) => setItems((l) => l.filter((i) => i.productId !== id)), []);
+  const update = useCallback((key, quantity) => setItems((l) => l.map((i) => ((i.key ?? i.productId) === key ? { ...i, quantity: Math.max(1, Math.min(i.max ?? 99, quantity)) } : i))), []);
+  const remove = useCallback((key) => setItems((l) => l.filter((i) => (i.key ?? i.productId) !== key)), []);
   const clear = useCallback(() => setItems([]), []);
 
   const value = useMemo(() => ({

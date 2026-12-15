@@ -85,7 +85,7 @@ export default function Landing() {
         <p>Sooupify une la potencia de una plataforma de e‑commerce con la libertad de un constructor visual. Sin código, sin plantillas rígidas.</p>
         <div className="l-cta">
           <Link className="btn btn-primary btn-lg" to={cta}>Crear mi tienda gratis <ArrowRight size={16} /></Link>
-          <a className="btn btn-lg" href={appUrl('/s/casa-nordica')} target="_blank" rel="noreferrer">Ver tienda de ejemplo</a>
+          <a className="btn btn-lg" href={appUrl('/s/tempo')} target="_blank" rel="noreferrer">Ver tienda de ejemplo</a>
         </div>
       </section>
 
@@ -100,7 +100,7 @@ export default function Landing() {
             <h3>Gestión de comercio</h3>
             <p className="muted" style={{ margin: 0 }}>Todo lo que necesitas para vender desde el primer día.</p>
             <ul>
-              {['Catálogo con imágenes, ofertas y categorías', 'Inventario y alertas de stock bajo', 'Pedidos con estados y datos de cliente', 'Checkout optimizado y carrito lateral', 'Panel con ventas y productos top'].map((t) => <li key={t}><Check size={16} />{t}</li>)}
+              {['Variantes: tallas, colores, correas y más', 'Catálogo con imágenes, ofertas y categorías', 'Inventario y alertas de stock bajo', 'Pedidos con estados y datos de cliente', 'Checkout optimizado y carrito lateral', 'Panel con ventas y productos top'].map((t) => <li key={t}><Check size={16} />{t}</li>)}
             </ul>
           </div>
           <div className="l-panel l-dark">
