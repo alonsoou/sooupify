@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS stores (
   name TEXT NOT NULL,
   slug TEXT NOT NULL UNIQUE,
   description TEXT NOT NULL DEFAULT '',
-  currency TEXT NOT NULL DEFAULT 'EUR',
+  currency TEXT NOT NULL DEFAULT 'MXN',
   logo TEXT NOT NULL DEFAULT '',
   theme TEXT NOT NULL DEFAULT '{}',
   settings TEXT NOT NULL DEFAULT '{}',

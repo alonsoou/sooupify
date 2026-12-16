@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Layers, Plus, Trash2, X } from 'lucide-react';
-import { MAX_OPTIONS, MAX_VARIANTS, OPTION_PRESETS, combinations, swatchFor, variantKey } from '../../../server/src/variants.js';
+import { MAX_OPTIONS, MAX_VARIANTS, OPTION_PRESETS, combinations, isColorOption, swatchBackground, swatchFor, variantKey } from '../../../server/src/variants.js';
 import { fromCents, toCents } from '../lib/format.js';
 import { Segmented } from '../ui/ui.jsx';
 
@@ -21,6 +21,8 @@ function rebuild(options, variants, base) {
     id: '', values, price: base.price || '0.00', compareAtPrice: base.compareAtPrice || '', stock: String(base.stock ?? 0), sku: '', image: '',
   });
 }
+
+const fillSwatches = (o) => ({ ...Object.fromEntries(o.values.map((v) => [v, swatchFor(v) || '#cccccc'])), ...o.swatches });
 
 const DISPLAY = [['swatch', 'Muestras de color'], ['buttons', 'Botones'], ['dropdown', 'Desplegable']];
 
@@ -102,12 +104,17 @@ function OptionEditor({ option: o, index, taken, onChange, onRemove }) {
     onChange({ values: [...o.values, ...vals], swatches });
     setDraft('');
   };
+  // Naming an option "Color" (or Tono, Acabado…) switches it to colour swatches.
+  const rename = (name) => {
+    const toSwatch = o.display === 'buttons' && isColorOption(name) && !isColorOption(o.name);
+    onChange(toSwatch ? { name, display: 'swatch', swatches: fillSwatches(o) } : { name });
+  };
   return (
     <div className="opt-box">
       <div className="row">
         <span className="opt-num">{index + 1}</span>
-        <input className="input" style={{ maxWidth: 220 }} value={o.name} placeholder="Nombre (p. ej. Talla)" onChange={(e) => onChange({ name: e.target.value })} aria-label="Nombre de la opción" />
-        <div className="grow"><Segmented value={o.display} options={DISPLAY} onChange={(display) => onChange({ display, swatches: { ...Object.fromEntries(o.values.map((v) => [v, swatchFor(v) || '#cccccc'])), ...o.swatches } })} /></div>
+        <input className="input" style={{ maxWidth: 220 }} value={o.name} placeholder="Nombre (p. ej. Talla)" onChange={(e) => rename(e.target.value)} aria-label="Nombre de la opción" />
+        <div className="grow"><Segmented value={o.display} options={DISPLAY} onChange={(display) => onChange({ display, swatches: fillSwatches(o) })} /></div>
         <button type="button" className="btn btn-ghost btn-icon btn-danger" title="Quitar opción" onClick={onRemove}><Trash2 size={15} /></button>
       </div>
       {taken && <div className="hint" style={{ color: 'var(--danger)' }}>Ya hay otra opción con este nombre.</div>}
@@ -115,8 +122,8 @@ function OptionEditor({ option: o, index, taken, onChange, onRemove }) {
         {o.values.map((v) => (
           <span key={v} className="chip">
             {o.display === 'swatch' && (
-              <label className="chip-swatch" style={{ background: o.swatches?.[v] || '#ccc' }} title="Cambiar color">
-                <input type="color" value={o.swatches?.[v] || '#cccccc'} onChange={(e) => onChange({ swatches: { ...o.swatches, [v]: e.target.value } })} />
+              <label className="chip-swatch" style={{ background: swatchBackground(o.swatches?.[v]) }} title="Cambiar color">
+                <input type="color" value={(o.swatches?.[v] || '#cccccc').split(',')[0]} onChange={(e) => onChange({ swatches: { ...o.swatches, [v]: e.target.value } })} />
               </label>
             )}
             {v}
@@ -170,7 +177,7 @@ function VariantTable({ options, variants, images, currency, onChange }) {
               const sw = swatchOpt >= 0 ? options[swatchOpt].swatches?.[v.values[swatchOpt]] : null;
               return (
                 <tr key={variantKey(v.values)} className={Number(v.stock) === 0 ? 'vt-out' : ''}>
-                  <td><div className="row" style={{ gap: 8 }}>{sw && <span className="dot" style={{ background: sw }} />}<span style={{ fontWeight: 500 }}>{v.values.join(' / ')}</span></div></td>
+                  <td><div className="row" style={{ gap: 8 }}>{sw && <span className="dot" style={{ background: swatchBackground(sw) }} />}<span style={{ fontWeight: 500 }}>{v.values.join(' / ')}</span></div></td>
                   <td><input className="input" inputMode="decimal" value={v.price} onChange={(e) => set(i, 'price', e.target.value)} aria-label="Precio" /></td>
                   <td><input className="input" inputMode="decimal" value={v.compareAtPrice ?? ''} placeholder="—" onChange={(e) => set(i, 'compareAtPrice', e.target.value)} aria-label="Precio anterior" /></td>
                   <td><input className="input" type="number" min="0" value={v.stock} onChange={(e) => set(i, 'stock', e.target.value)} aria-label="Stock" /></td>

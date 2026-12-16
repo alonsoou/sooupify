@@ -17,7 +17,7 @@ const TEMPLATES = [
 export function CreateStoreModal({ onClose }) {
   const navigate = useNavigate();
   const toast = useToast();
-  const [f, setF] = useState({ name: '', template: 'relojes', currency: 'EUR', sampleProducts: true });
+  const [f, setF] = useState({ name: '', template: 'relojes', currency: 'MXN', sampleProducts: true });
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e?.preventDefault();

@@ -3,6 +3,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 const CartCtx = createContext(null);
 const storageKey = (slug) => `sooupify_cart_${slug}`;
 
+/** Colour swatch of the variant's swatch option, shown as a dot on the cart line. */
+function variantSwatch(p, variant) {
+  if (!variant) return '';
+  const oi = (p.options || []).findIndex((o) => o.display === 'swatch');
+  return oi >= 0 ? p.options[oi].swatches?.[variant.values[oi]] || '' : '';
+}
+
 export function CartProvider({ slug, children }) {
   const [items, setItems] = useState(() => {
     try { return JSON.parse(localStorage.getItem(storageKey(slug))) || []; } catch { return []; }
@@ -19,6 +26,7 @@ export function CartProvider({ slug, children }) {
       if (ex) return list.map((i) => ((i.key ?? i.productId) === key ? { ...i, quantity: Math.min(max, i.quantity + quantity) } : i));
       return [...list, {
         key, productId: p.id, variantId: variant?.id || null, variantTitle: variant ? variant.values.join(' / ') : '',
+        swatch: variantSwatch(p, variant),
         slug: p.slug, title: p.title, price: variant ? variant.price : p.price,
         image: variant?.image || p.images?.[0] || '', quantity: Math.min(max, quantity), max,
       }];

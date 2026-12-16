@@ -13,9 +13,10 @@ Mi e‑commerce para pequeños negocios: una plataforma para crear tiendas onlin
 - Varias tiendas por cuenta, creadas a partir de plantillas (**Relojes**, Minimal, Moda, Tech) con productos de ejemplo.
 - Panel de inicio: ventas, pedidos, ticket medio, gráfico de 14 días, productos más vendidos y avisos de stock bajo.
 - Productos: imágenes (subida de archivos, arrastrar y soltar o URL), precio y precio anterior (ofertas), stock, SKU, categoría y estado (activo o borrador).
+- Moneda por tienda; por defecto **pesos mexicanos (MXN)**, con precios de ejemplo, envío ($149, gratis desde $1,499) y planes en MXN.
 - **Variantes**: hasta 3 opciones por producto y 100 combinaciones, cada una con su precio, precio anterior, stock, SKU e imagen.
   - Opciones listas para usar: talla de ropa, calzado, numérica o de anillo; tamaño de caja de reloj; color con muestras; correa; material; capacidad; pack; volumen. También se pueden crear opciones personalizadas.
-  - Cada opción se muestra como muestras de color, botones o desplegable.
+  - Cada opción se muestra como muestras de color (*color swatches*), botones o desplegable. Las opciones llamadas «Color», «Tono» o «Acabado» usan muestras automáticamente; reconoce más de 90 nombres de colores y los de dos tonos («Negro y blanco»).
   - Las combinaciones se generan solas y se pueden editar en bloque (precio y stock), también solo para un valor concreto.
 - Pedidos: listado filtrable, detalle del cliente y cambio de estado.
 - Páginas: crear, duplicar, publicar, mostrar en el menú y elegir la página de inicio.

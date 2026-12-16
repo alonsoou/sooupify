@@ -5,6 +5,7 @@ import { api } from '../lib/api.js';
 import { money } from '../lib/format.js';
 import { loadFonts, themeVars } from '../lib/theme.js';
 import { BlockList, Img, Paragraphs, ProductCard } from '../blocks/Blocks.jsx';
+import { swatchBackground } from '../../../server/src/variants.js';
 import { StoreFooter, StoreHeader } from './Chrome.jsx';
 import { CartProvider, useCart } from './cart.jsx';
 
@@ -78,7 +79,7 @@ function CartDrawer({ store, ctx }) {
               <div className="sf-line-img"><Img src={i.image} alt="" /></div>
               <div>
                 <div className="sf-line-title">{i.title}</div>
-                {i.variantTitle && <div className="sf-line-variant">{i.variantTitle}</div>}
+                {i.variantTitle && <div className="sf-line-variant">{i.swatch && <span className="sf-line-dot" style={{ background: swatchBackground(i.swatch) }} />}{i.variantTitle}</div>}
                 <div className="sf-muted">{money(i.price, store.currency)}</div>
                 <div className="sf-qty">
                   <button onClick={() => (i.quantity > 1 ? cart.update(key, i.quantity - 1) : cart.remove(key))} aria-label="Menos"><Minus size={14} /></button>
@@ -164,38 +165,46 @@ export function Collection() {
 const firstAvailable = (p) => p.variants.find((v) => !p.trackStock || v.stock > 0) || p.variants[0];
 
 export function VariantPicker({ product: p, values, onChange }) {
+  const [hover, setHover] = useState(null); // [optionIndex, value] while pointing at a swatch
   // A value is "available" if some in-stock variant matches it plus the other current selections.
   const available = (oi, val) => p.variants.some((v) => v.values[oi] === val
     && v.values.every((x, k) => k === oi || x === values[k]) && (!p.trackStock || v.stock > 0));
   const pick = (oi, val) => onChange(values.map((x, k) => (k === oi ? val : x)));
   return (
     <div className="sf-options">
-      {p.options.map((o, oi) => (
-        <div key={o.name} className="sf-option">
-          <div className="sf-option-label">{o.name}: <strong>{values[oi]}</strong></div>
-          {o.display === 'dropdown' ? (
-            <select className="sf-input sf-select" value={values[oi]} onChange={(e) => pick(oi, e.target.value)} aria-label={o.name}>
-              {o.values.map((val) => <option key={val} value={val}>{val}{available(oi, val) ? '' : ' — agotado'}</option>)}
-            </select>
-          ) : (
-            <div className="sf-option-values" role="radiogroup" aria-label={o.name}>
-              {o.values.map((val) => {
-                const on = values[oi] === val;
-                const out = !available(oi, val);
-                return o.display === 'swatch' ? (
-                  <button key={val} type="button" role="radio" aria-checked={on} title={`${val}${out ? ' (agotado)' : ''}`} aria-label={val}
-                    className={`sf-swatch ${on ? 'on' : ''} ${out ? 'out' : ''}`} onClick={() => pick(oi, val)}>
-                    <span style={{ background: o.swatches?.[val] || '#ccc' }} />
-                  </button>
-                ) : (
-                  <button key={val} type="button" role="radio" aria-checked={on}
-                    className={`sf-pill ${on ? 'on' : ''} ${out ? 'out' : ''}`} onClick={() => pick(oi, val)}>{val}</button>
-                );
-              })}
+      {p.options.map((o, oi) => {
+        const shown = hover?.[0] === oi ? hover[1] : values[oi];
+        return (
+          <div key={o.name} className={`sf-option sf-option-${o.display}`}>
+            <div className="sf-option-label">
+              <span>{o.name}</span><strong>{shown}</strong>
+              {shown && !available(oi, shown) && <em>Agotado</em>}
             </div>
-          )}
-        </div>
-      ))}
+            {o.display === 'dropdown' ? (
+              <select className="sf-input sf-select" value={values[oi]} onChange={(e) => pick(oi, e.target.value)} aria-label={o.name}>
+                {o.values.map((val) => <option key={val} value={val}>{val}{available(oi, val) ? '' : ' — agotado'}</option>)}
+              </select>
+            ) : (
+              <div className="sf-option-values" role="radiogroup" aria-label={o.name} onMouseLeave={() => setHover(null)}>
+                {o.values.map((val) => {
+                  const on = values[oi] === val;
+                  const out = !available(oi, val);
+                  return o.display === 'swatch' ? (
+                    <button key={val} type="button" role="radio" aria-checked={on} aria-label={`${val}${out ? ' (agotado)' : ''}`} data-label={val}
+                      className={`sf-swatch ${on ? 'on' : ''} ${out ? 'out' : ''}`} onClick={() => pick(oi, val)}
+                      onMouseEnter={() => setHover([oi, val])} onFocus={() => setHover([oi, val])} onBlur={() => setHover(null)}>
+                      <span style={{ background: swatchBackground(o.swatches?.[val]) }} />
+                    </button>
+                  ) : (
+                    <button key={val} type="button" role="radio" aria-checked={on}
+                      className={`sf-pill ${on ? 'on' : ''} ${out ? 'out' : ''}`} onClick={() => pick(oi, val)}>{val}</button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -214,7 +223,8 @@ export function ProductPage() {
     api(`/public/stores/${slug}/products/${productSlug}`, { auth: false })
       .then(({ product }) => {
         setP(product);
-        const v = product.variants?.length ? firstAvailable(product) : null;
+        const wanted = new URLSearchParams(window.location.search).get('variant');
+        const v = product.variants?.length ? product.variants.find((x) => x.id === wanted) || firstAvailable(product) : null;
         setValues(v ? v.values : []);
         if (v?.image && product.images.includes(v.image)) setImg(product.images.indexOf(v.image));
         document.title = `${product.title} · ${store.name}`;
@@ -290,7 +300,7 @@ export function Checkout() {
   const { slug, store, ctx } = useOutletContext();
   const cart = useCart();
   const navigate = useNavigate();
-  const [f, setF] = useState({ email: '', name: '', address: '', city: '', zip: '', country: 'España', phone: '' });
+  const [f, setF] = useState({ email: '', name: '', address: '', city: '', zip: '', country: 'México', phone: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const s = store.settings || {};
@@ -353,7 +363,7 @@ export function Checkout() {
           {cart.items.map((i) => (
             <div className="sf-line" key={i.key ?? i.productId}>
               <div className="sf-line-img"><Img src={i.image} alt="" /></div>
-              <div><div className="sf-line-title">{i.title}</div>{i.variantTitle && <div className="sf-line-variant">{i.variantTitle}</div>}<div className="sf-muted">Cantidad: {i.quantity}</div></div>
+              <div><div className="sf-line-title">{i.title}</div>{i.variantTitle && <div className="sf-line-variant">{i.swatch && <span className="sf-line-dot" style={{ background: swatchBackground(i.swatch) }} />}{i.variantTitle}</div>}<div className="sf-muted">Cantidad: {i.quantity}</div></div>
               <div>{money(i.price * i.quantity, store.currency)}</div>
             </div>
           ))}

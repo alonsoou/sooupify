@@ -2,11 +2,11 @@
 // Mirrors the REST API in server/src/routes so the UI works unchanged on static
 // hosting such as GitHub Pages. Data lives only in each visitor's browser.
 import { ApiError } from '../lib/api.js';
-import { THEMES, templatePages, templateProducts } from '../../../server/src/templates.js';
+import { DEFAULT_CURRENCY, DEFAULT_SETTINGS, SAMPLE_CUSTOMERS, THEMES, templatePages, templateProducts } from '../../../server/src/templates.js';
 import { fixAssets } from './assets.js';
 import { VariantError, normalizeOptions, normalizeVariants, summarize, variantTitle } from '../../../server/src/variants.js';
 
-const KEY = 'sooupify_demo_db_v2';
+const KEY = 'sooupify_demo_db_v3';
 const uid = () => crypto.randomUUID();
 const now = (offsetDays = 0) => new Date(Date.now() + offsetDays * 864e5).toISOString().slice(0, 19).replace('T', ' ');
 const clone = (v) => structuredClone(v);
@@ -51,9 +51,8 @@ const strip = ({ ownerId, storeId, passwordHash, orderSeq, ...rest }) => (
   Array.isArray(rest.variants) ? { ...rest, priceVaries: rest.variants.some((v) => v.price !== rest.variants[0].price) } : rest
 );
 
-const DEFAULT_SETTINGS = { shippingRate: 495, freeShippingOver: 5000, contactEmail: '', footerText: '', social: { instagram: '', tiktok: '', x: '' } };
 
-function createStore(user, { name, template = 'relojes', currency = 'EUR', sampleProducts = true, slug }) {
+function createStore(user, { name, template = 'relojes', currency = DEFAULT_CURRENCY, sampleProducts = true, slug }) {
   const tpl = THEMES[template] ? template : 'relojes';
   const store = {
     id: uid(), ownerId: user.id, name, slug: uniqueSlug(db.stores, slug || name), description: `Tienda online de ${name}`,
@@ -79,7 +78,6 @@ function createStore(user, { name, template = 'relojes', currency = 'EUR', sampl
 
 function seedOrders(store) {
   const products = db.products.filter((p) => p.storeId === store.id);
-  const names = ['Lucía Martín', 'Javier Ruiz', 'Ana Pérez', 'Marta Gil', 'Pablo Soto', 'Elena Vidal', 'Diego Lara'];
   const statuses = ['paid', 'paid', 'fulfilled', 'fulfilled', 'fulfilled', 'pending', 'cancelled'];
   for (let i = 0; i < 18; i++) {
     const picks = products.filter((_, j) => (i + j) % 3 === 0).slice(0, 1 + (i % 3));
@@ -91,11 +89,11 @@ function seedOrders(store) {
       };
     });
     const subtotal = items.reduce((a, x) => a + x.price * x.quantity, 0);
-    const shipping = subtotal >= 5000 ? 0 : 495;
-    const n = names[i % names.length];
+    const shipping = subtotal >= DEFAULT_SETTINGS.freeShippingOver ? 0 : DEFAULT_SETTINGS.shippingRate;
+    const [n, address, city, zip] = SAMPLE_CUSTOMERS[i % SAMPLE_CUSTOMERS.length];
     db.orders.push({
       id: uid(), storeId: store.id, number: 1001 + i,
-      customer: { name: n, email: `${n.split(' ')[0].toLowerCase()}@ejemplo.com`, address: 'Calle Mayor 12', city: 'Madrid', zip: '28013', country: 'España', phone: '' },
+      customer: { name: n, email: `${n.split(' ')[0].toLowerCase()}@ejemplo.com`, address, city, zip, country: 'México', phone: '' },
       items, subtotal, shipping, total: subtotal + shipping, status: statuses[i % statuses.length], createdAt: now(-Math.floor((i * 13) / 18)),
     });
   }
@@ -195,7 +193,7 @@ on('POST', '/stores', ({ body }) => {
   const u = currentUser();
   const name = str(body.name, 80);
   if (!name) bad('El nombre de la tienda es obligatorio');
-  const s = createStore(u, { name, template: body.template, currency: body.currency || 'EUR', sampleProducts: body.sampleProducts !== false });
+  const s = createStore(u, { name, template: body.template, currency: body.currency || DEFAULT_CURRENCY, sampleProducts: body.sampleProducts !== false });
   persist();
   return { store: strip(s) };
 });

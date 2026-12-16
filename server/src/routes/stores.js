@@ -1,18 +1,14 @@
 import { Router } from 'express';
 import { db, orderOut, pageOut, productOut, storeOut, tx } from '../db.js';
-import { THEMES, templatePages, templateProducts } from '../templates.js';
+import { DEFAULT_CURRENCY, DEFAULT_SETTINGS, THEMES, templatePages, templateProducts } from '../templates.js';
 import { bad, int, notFound, requireAuth, requireStore, str, uid, uniqueSlug, wrap } from '../util.js';
 import { VariantError, normalizeOptions, normalizeVariants, summarize } from '../variants.js';
 
 const r = Router();
 r.use(requireAuth);
 
-const CURRENCIES = ['EUR', 'USD', 'MXN', 'COP', 'ARS', 'CLP', 'PEN', 'GBP'];
+const CURRENCIES = ['MXN', 'USD', 'EUR', 'COP', 'ARS', 'CLP', 'PEN', 'GBP'];
 const ORDER_STATUSES = ['pending', 'paid', 'fulfilled', 'cancelled', 'refunded'];
-const DEFAULT_SETTINGS = {
-  shippingRate: 495, freeShippingOver: 5000, contactEmail: '', footerText: '',
-  social: { instagram: '', tiktok: '', x: '' },
-};
 
 function safeJson(v, maxBytes, label) {
   const s = JSON.stringify(v ?? {});
@@ -33,7 +29,7 @@ r.post('/', wrap((req, res) => {
   const name = str(req.body.name, 80);
   if (!name) throw bad('El nombre de la tienda es obligatorio');
   const template = THEMES[req.body.template] ? req.body.template : 'relojes';
-  const currency = CURRENCIES.includes(req.body.currency) ? req.body.currency : 'EUR';
+  const currency = CURRENCIES.includes(req.body.currency) ? req.body.currency : DEFAULT_CURRENCY;
   const id = uid();
   const slug = uniqueSlug('stores', req.body.slug || name);
 

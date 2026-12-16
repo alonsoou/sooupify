@@ -2,6 +2,7 @@
 // Blocks only carry the props that differ from the frontend defaults.
 // Environment-agnostic (Node and browser): also used by the web demo mode.
 const uid = () => globalThis.crypto.randomUUID();
+import { swatchFor } from './variants.js';
 
 const ph = (hue, shape = 'circle', tone = 'soft') => `/api/placeholder?h=${hue}&s=${shape}&t=${tone}`;
 const b = (type, props = {}, style = {}) => ({ id: uid().slice(0, 8), type, props, style });
@@ -25,30 +26,48 @@ export const THEMES = {
   },
 };
 
+/* Money is stored in cents of the store currency; sample data is in MXN. */
+export const DEFAULT_CURRENCY = 'MXN';
+export const DEFAULT_SETTINGS = {
+  shippingRate: 14900, freeShippingOver: 149900, contactEmail: '', footerText: '',
+  social: { instagram: '', tiktok: '', x: '' },
+};
+
+/* Sample customers for seeded orders. */
+export const SAMPLE_CUSTOMERS = [
+  ['Lucía Martínez', 'Av. Álvaro Obregón 120, Roma Nte.', 'Ciudad de México', '06700'],
+  ['Javier Ruiz', 'Av. Chapultepec 480, Americana', 'Guadalajara', '44160'],
+  ['Ana Pérez', 'Calz. del Valle 400, Del Valle', 'San Pedro Garza García', '66220'],
+  ['Mariana Gil', 'Calle 60 No. 455, Centro', 'Mérida', '97000'],
+  ['Pablo Soto', 'Blvd. Atlixcáyotl 5320', 'Puebla', '72197'],
+  ['Elena Vidal', 'Av. Revolución 1267, Zona Centro', 'Tijuana', '22000'],
+  ['Diego Lara', 'Av. Tulum 230, SM 4', 'Cancún', '77500'],
+];
+
 const PRODUCTS = {
   minimal: [
-    ['Taza de cerámica', 'Taza hecha a mano en gres, acabado mate. 350 ml.', 2400, null, 30, 'Hogar'],
-    ['Vela aromática', 'Cera de soja natural con notas de cedro y bergamota. 40 h de combustión.', 1900, 2400, 40, 'Hogar'],
-    ['Cuaderno de lino', 'Tapa de lino, 160 páginas de papel ahuesado de 100 g.', 1600, null, 55, 'Papelería'],
-    ['Jarrón minimal', 'Jarrón de cerámica blanca con líneas suaves. 22 cm.', 4200, null, 12, 'Hogar'],
-    ['Bolsa de algodón', 'Algodón orgánico 100%, asas reforzadas.', 1500, null, 80, 'Accesorios'],
-    ['Set de posavasos', 'Cuatro posavasos de corcho y piedra.', 2200, 2800, 25, 'Hogar'],
+    ['Taza de cerámica', 'Taza hecha a mano en gres, acabado mate. 350 ml.', 34900, null, 30, 'Hogar'],
+    ['Vela aromática', 'Cera de soja natural con notas de cedro y bergamota. 40 h de combustión.', 42900, 49900, 40, 'Hogar'],
+    ['Cuaderno de lino', 'Tapa de lino, 160 páginas de papel ahuesado de 100 g.', 29900, null, 55, 'Papelería'],
+    ['Jarrón minimal', 'Jarrón de cerámica blanca con líneas suaves. 22 cm.', 89900, null, 12, 'Hogar'],
+    ['Bolsa de algodón', 'Algodón orgánico 100%, asas reforzadas.', 24900, null, 80, 'Accesorios'],
+    ['Set de posavasos', 'Cuatro posavasos de corcho y piedra.', 39900, 49900, 25, 'Hogar'],
   ],
   moda: [
-    ['Abrigo de lana', 'Lana merino y cachemira. Corte recto, forro de viscosa.', 18900, 22900, 10, 'Abrigos'],
-    ['Camisa de lino', 'Lino europeo lavado a la piedra. Ajuste relajado.', 6900, null, 25, 'Camisas'],
-    ['Pantalón sastre', 'Pinzas delanteras y bajo con vuelta. Lana fría.', 8900, null, 18, 'Pantalones'],
-    ['Jersey de punto', 'Punto grueso de algodón y alpaca.', 7900, 9500, 20, 'Punto'],
-    ['Bolso de piel', 'Piel curtida vegetal, hecho en España.', 14900, null, 8, 'Accesorios'],
-    ['Pañuelo de seda', 'Seda 100% estampada a mano. 90 × 90 cm.', 4900, null, 30, 'Accesorios'],
+    ['Abrigo de lana', 'Lana merino y cachemira. Corte recto, forro de viscosa.', 389900, 459900, 10, 'Abrigos'],
+    ['Camisa de lino', 'Lino europeo lavado a la piedra. Ajuste relajado.', 129900, null, 25, 'Camisas'],
+    ['Pantalón sastre', 'Pinzas delanteras y bajo con vuelta. Lana fría.', 169900, null, 18, 'Pantalones'],
+    ['Jersey de punto', 'Punto grueso de algodón y alpaca.', 149900, 179900, 20, 'Punto'],
+    ['Bolso de piel', 'Piel curtida vegetal, hecho a mano en León, Guanajuato.', 289900, null, 8, 'Accesorios'],
+    ['Pañuelo de seda', 'Seda 100% estampada a mano. 90 × 90 cm.', 89900, null, 30, 'Accesorios'],
   ],
   tech: [
-    ['Auriculares Pulse', 'Cancelación activa de ruido, 40 h de batería, carga USB‑C.', 17900, 19900, 40, 'Audio'],
-    ['Altavoz Orbit', 'Sonido 360°, resistente al agua IP67.', 9900, null, 35, 'Audio'],
-    ['Teclado Flow', 'Mecánico de perfil bajo, retroiluminado, inalámbrico.', 12900, null, 22, 'Periféricos'],
-    ['Ratón Glide', 'Sensor de 8K DPI, 70 g, ergonómico.', 5900, 6900, 50, 'Periféricos'],
-    ['Cargador Nova 65W', 'GaN, tres puertos, carga rápida.', 4900, null, 60, 'Accesorios'],
-    ['Soporte Arc', 'Aluminio, altura regulable para portátil.', 3900, null, 45, 'Accesorios'],
+    ['Auriculares Pulse', 'Cancelación activa de ruido, 40 h de batería, carga USB‑C.', 349900, 399900, 40, 'Audio'],
+    ['Altavoz Orbit', 'Sonido 360°, resistente al agua IP67.', 179900, null, 35, 'Audio'],
+    ['Teclado Flow', 'Mecánico de perfil bajo, retroiluminado, inalámbrico.', 229900, null, 22, 'Periféricos'],
+    ['Ratón Glide', 'Sensor de 8K DPI, 70 g, ergonómico.', 99900, 129900, 50, 'Periféricos'],
+    ['Cargador Nova 65W', 'GaN, tres puertos, carga rápida.', 79900, null, 60, 'Accesorios'],
+    ['Soporte Arc', 'Aluminio, altura regulable para portátil.', 69900, null, 45, 'Accesorios'],
   ],
 };
 
@@ -58,7 +77,7 @@ const SHAPES = ['circle', 'arch', 'square', 'blob', 'circle', 'arch'];
 /* ---------- variants for the sample catalogues ---------- */
 const hexq = (c) => (c || '').replace('#', '');
 const watchImg = ({ c, d, k, a }, hue = 40, tone = 'soft') => `/api/placeholder?s=watch&h=${hue}&t=${tone}&c=${hexq(c)}&d=${hexq(d)}&k=${hexq(k)}${a ? `&a=${hexq(a)}` : ''}`;
-const tint = (hue, shape, color) => `/api/placeholder?h=${hue}&s=${shape}&f=${hexq(SWATCH[color] || color)}`;
+const tint = (hue, shape, color) => `/api/placeholder?h=${hue}&s=${shape}&f=${hexq(SWATCH[color] || (swatchFor(color) || color).split(',')[0])}`;
 const SWATCH = {
   Negro: '#1f1f1f', Blanco: '#f4f4f2', Gris: '#9a9a9a', Grafito: '#3a3a3c', Plata: '#c3c7cc', Oro: '#d4af37', 'Oro rosa': '#d9a18c',
   Champán: '#e6d3a8', Titanio: '#8a8780', 'Azul marino': '#1f2a44', Azul: '#2f5bff', Celeste: '#9cc7ea', Verde: '#2f5d3a',
@@ -88,7 +107,7 @@ function withVariants(i, base, options, { mods = {}, image } = {}) {
   const images = [...new Set(variants.map((v) => v.image).filter(Boolean))];
   return {
     ...base,
-    options: options.map((o) => ({ ...o, swatches: o.display === 'swatch' ? Object.fromEntries(o.values.map((v) => [v, SWATCH[v] || '#cccccc'])) : {} })),
+    options: options.map((o) => ({ ...o, swatches: o.display === 'swatch' ? Object.fromEntries(o.values.map((v) => [v, SWATCH[v] || swatchFor(v) || '#cccccc'])) : {} })),
     variants,
     images: images.length ? images : base.images,
     stock: variants.reduce((a, v) => a + v.stock, 0),
@@ -100,45 +119,45 @@ const colorAt = (options, values) => values[options.findIndex((o) => o.name === 
 /* ---------- watches (default template) ---------- */
 const WATCHES = [
   {
-    title: 'Reloj Classic Automático', category: 'Automáticos', price: 24900, compareAtPrice: null,
+    title: 'Reloj Classic Automático', category: 'Automáticos', price: 549900, compareAtPrice: null,
     description: 'Movimiento automático con 42 h de reserva de marcha, cristal de zafiro y fondo transparente.\n\nResistente al agua 50 m. Correa de piel italiana intercambiable.',
     options: [opt('Tamaño', ['38 mm', '40 mm', '42 mm']), color(['Plata', 'Oro', 'Negro'])],
-    mods: { '40 mm': 1000, '42 mm': 2000, Oro: 3000 },
+    mods: { '40 mm': 30000, '42 mm': 60000, Oro: 90000 },
     looks: { Plata: { c: '#c3c7cc', d: '#f7f5f0', k: '#6b4a2f' }, Oro: { c: '#d4af37', d: '#f3ead6', k: '#3b2a1e' }, Negro: { c: '#262626', d: '#141414', k: '#111111', a: '#d4af37' } },
   },
   {
-    title: 'Reloj Chrono Sport', category: 'Deportivos', price: 32900, compareAtPrice: 36900,
+    title: 'Reloj Chrono Sport', category: 'Deportivos', price: 699900, compareAtPrice: 799900,
     description: 'Cronógrafo de cuarzo con taquímetro, luminiscencia Super‑LumiNova y caja de acero 316L.\n\nElige tamaño, color y correa: silicona para el día a día o acero para la oficina.',
     options: [opt('Tamaño', ['42 mm', '44 mm', '46 mm']), color(['Negro', 'Azul marino', 'Titanio']), opt('Correa', ['Silicona', 'Acero'])],
-    mods: { '46 mm': 1500, Acero: 3000 },
+    mods: { '46 mm': 40000, Acero: 70000 },
     looks: { Negro: { c: '#2a2a2a', d: '#151515', k: '#1b1b1b', a: '#e8742a' }, 'Azul marino': { c: '#c3c7cc', d: '#1f2a44', k: '#1f2a44' }, Titanio: { c: '#8a8780', d: '#2b2b2b', k: '#5b5f66', a: '#f2c94c' } },
   },
   {
-    title: 'Reloj Minimal Slim', category: 'Clásicos', price: 18900, compareAtPrice: null,
+    title: 'Reloj Minimal Slim', category: 'Clásicos', price: 389900, compareAtPrice: null,
     description: 'Caja ultrafina de 6,5 mm y esfera limpia sin números. Pensado para llevar con todo.',
     options: [opt('Tamaño', ['36 mm', '40 mm']), color(['Oro rosa', 'Plata', 'Negro']), opt('Correa', ['Cuero', 'Malla milanesa'])],
-    mods: { 'Malla milanesa': 1500 },
+    mods: { 'Malla milanesa': 40000 },
     looks: { 'Oro rosa': { c: '#d9a18c', d: '#fbf6f1', k: '#d9c7a7' }, Plata: { c: '#c3c7cc', d: '#ffffff', k: '#2b2b2b' }, Negro: { c: '#222222', d: '#111111', k: '#111111', a: '#c3c7cc' } },
   },
   {
-    title: 'Smartwatch Pulse', category: 'Smartwatch', price: 27900, compareAtPrice: 29900,
+    title: 'Smartwatch Pulse', category: 'Smartwatch', price: 579900, compareAtPrice: 629900,
     description: 'Pantalla AMOLED siempre activa, GPS, pulsómetro y hasta 7 días de batería.\n\nCompatible con iPhone y Android.',
     options: [opt('Tamaño', ['41 mm', '45 mm']), color(['Grafito', 'Plata', 'Champán'])],
-    mods: { '45 mm': 3000 },
+    mods: { '45 mm': 70000 },
     looks: { Grafito: { c: '#3a3a3c', d: '#0d0d0d', k: '#2b2b2b', a: '#2f5bff' }, Plata: { c: '#d5d8dc', d: '#0d0d0d', k: '#e8e8e8', a: '#2f5bff' }, Champán: { c: '#e6d3a8', d: '#0d0d0d', k: '#e6d3a8', a: '#e8742a' } },
   },
   {
-    title: 'Reloj Diver 200 m', category: 'Deportivos', price: 41900, compareAtPrice: null,
+    title: 'Reloj Diver 200 m', category: 'Deportivos', price: 899900, compareAtPrice: null,
     description: 'Automático de buceo con bisel giratorio unidireccional, corona roscada y hermeticidad de 200 m.',
     options: [opt('Tamaño', ['40 mm', '42 mm', '44 mm']), color(['Negro', 'Verde', 'Azul'])],
     mods: { '44 mm': 2000 },
     looks: { Negro: { c: '#c3c7cc', d: '#111111', k: '#9aa0a6' }, Verde: { c: '#c3c7cc', d: '#2f5d3a', k: '#9aa0a6', a: '#f2c94c' }, Azul: { c: '#c3c7cc', d: '#1f3a8a', k: '#9aa0a6' } },
   },
   {
-    title: 'Correa de piel', category: 'Correas', price: 4900, compareAtPrice: null,
+    title: 'Correa de piel', category: 'Correas', price: 89900, compareAtPrice: null,
     description: 'Piel de curtido vegetal con pasadores de cambio rápido. Compatible con la mayoría de relojes.',
     options: [opt('Ancho', ['18 mm', '20 mm', '22 mm']), color(['Marrón', 'Negro', 'Camel'])],
-    mods: { '22 mm': 500 },
+    mods: { '22 mm': 10000 },
     looks: { Marrón: { c: '#c3c7cc', d: '#f7f5f0', k: '#6b4a2f' }, Negro: { c: '#c3c7cc', d: '#f7f5f0', k: '#111111' }, Camel: { c: '#c3c7cc', d: '#f7f5f0', k: '#b98a55' } },
   },
 ];
@@ -157,7 +176,7 @@ const TALLAS = ['XS', 'S', 'M', 'L', 'XL'];
 const EXTRA = {
   minimal: {
     0: { options: [color(['Blanco', 'Negro', 'Arena'])], image: (h, v) => tint(h, 'circle', v[0]) },
-    1: { options: [opt('Tamaño', ['Pequeño', 'Mediano', 'Grande'])], mods: { Mediano: 1000, Grande: 2000 } },
+    1: { options: [opt('Tamaño', ['Pequeño', 'Mediano', 'Grande'])], mods: { Mediano: 15000, Grande: 30000 } },
     4: { options: [color(['Crema', 'Negro'])], image: (h, v) => tint(h, 'circle', v[0]) },
   },
   moda: {
@@ -165,12 +184,14 @@ const EXTRA = {
     1: { options: [opt('Talla', ['S', 'M', 'L', 'XL']), color(['Blanco', 'Celeste', 'Arena'])], image: (h, v) => tint(h, 'arch', v[1]) },
     2: { options: [opt('Talla', ['38', '40', '42', '44', '46'])] },
     3: { options: [opt('Talla', ['S', 'M', 'L']), color(['Crema', 'Verde oliva', 'Burdeos'])], image: (h, v) => tint(h, 'blob', v[1]) },
-    4: { options: [color(['Marrón', 'Negro', 'Camel'])], image: (h, v) => tint(h, 'square', v[0]) },
+    4: { options: [color(['Marrón', 'Negro', 'Camel', 'Vino'])], image: (h, v) => tint(h, 'square', v[0]) },
+    5: { options: [color(['Azul y blanco', 'Terracota', 'Mostaza', 'Palo de rosa'])], image: (h, v) => tint(h, 'arch', v[0]) },
   },
   tech: {
     0: { options: [color(['Negro', 'Blanco', 'Azul marino'])], image: (h, v) => tint(h, 'circle', v[0]) },
     2: { options: [opt('Distribución', ['Español', 'Inglés (US)'], 'dropdown'), color(['Grafito', 'Blanco'])], image: (h, v) => tint(h, 'square', v[1]) },
-    4: { options: [opt('Potencia', ['45 W', '65 W', '100 W'])], mods: { '65 W': 1000, '100 W': 2500 } },
+    3: { options: [color(['Negro', 'Blanco', 'Lila'])], image: (h, v) => tint(h, 'blob', v[0]) },
+    4: { options: [opt('Potencia', ['45 W', '65 W', '100 W'])], mods: { '65 W': 20000, '100 W': 50000 } },
   },
 };
 
@@ -189,7 +210,7 @@ export function templateProducts(key) {
 export function templatePages(key, storeName) {
   const copy = {
     minimal: {
-      announce: 'Envío gratuito en pedidos superiores a 50 €',
+      announce: 'Envío gratis en compras mayores a $1,499',
       eyebrow: 'Nueva colección', heading: 'Objetos sencillos para el día a día',
       sub: 'Diseño honesto, materiales nobles y piezas hechas para durar.', layout: 'split', hue: 30,
     },
@@ -242,7 +263,7 @@ export function templatePages(key, storeName) {
     b('testimonials', {
       title: 'Lo que dicen nuestros clientes',
       items: [
-        { quote: 'La calidad es increíble y el envío llegó en un día.', author: 'Lucía M.', role: 'Madrid' },
+        { quote: 'La calidad es increíble y el envío llegó en un día.', author: 'Lucía M.', role: 'CDMX' },
         { quote: 'Diseño precioso, se nota el cuidado en cada detalle.', author: 'Javier R.', role: 'Valencia' },
         { quote: 'Ya es mi tienda favorita. Repetiré seguro.', author: 'Ana P.', role: 'Sevilla' },
       ],

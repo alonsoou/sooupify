@@ -17,7 +17,7 @@ export const ICON_OPTIONS = ['truck', 'refresh', 'shield', 'leaf', 'heart', 'sta
 export const BLOCKS = {
   announcement: {
     label: 'Barra de anuncio', icon: Megaphone, category: 'Básicos',
-    defaults: { text: 'Envío gratuito en pedidos superiores a 50 €', link: '' },
+    defaults: { text: 'Envío gratis en compras mayores a $1,499', link: '' },
     defaultStyle: { paddingY: 'none', background: 'primary' },
     fields: [
       { key: 'text', label: 'Texto', type: 'text' },

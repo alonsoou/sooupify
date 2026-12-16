@@ -129,13 +129,13 @@ export default function Landing() {
         <p>Empieza gratis. Crece cuando tu negocio crezca.</p>
         <div className="l-pricing">
           {[
-            ['Inicio', '0 €', 'Para probar y lanzar', ['1 tienda', 'Hasta 25 productos', 'Editor visual completo', 'Subdominio Sooupify'], false],
-            ['Pro', '12 €', 'Para negocios en marcha', ['3 tiendas', 'Productos ilimitados', 'Dominio propio', 'Sin marca Sooupify', 'Soporte prioritario'], true],
-            ['Escala', '39 €', 'Para equipos y marcas', ['Tiendas ilimitadas', 'Usuarios del equipo', 'Analítica avanzada', 'API y webhooks'], false],
+            ['Inicio', '$0', 'Para probar y lanzar', ['1 tienda', 'Hasta 25 productos', 'Editor visual completo', 'Subdominio Sooupify'], false],
+            ['Pro', '$249', 'Para negocios en marcha', ['3 tiendas', 'Productos ilimitados', 'Dominio propio', 'Sin marca Sooupify', 'Soporte prioritario'], true],
+            ['Escala', '$699', 'Para equipos y marcas', ['Tiendas ilimitadas', 'Usuarios del equipo', 'Analítica avanzada', 'API y webhooks'], false],
           ].map(([n, p, d, feats, hl]) => (
             <div key={n} className={`l-price ${hl ? 'hl' : ''}`}>
               <div><strong>{n}</strong><div className="muted">{d}</div></div>
-              <div><span className="amount">{p}</span><span className="muted">/mes</span></div>
+              <div><span className="amount">{p}</span><span className="muted"> MXN/mes</span></div>
               <ul>{feats.map((f) => <li key={f}><Check size={15} />{f}</li>)}</ul>
               <Link className={`btn btn-block ${hl ? 'btn-primary' : ''}`} to={cta}>Empezar</Link>
             </div>

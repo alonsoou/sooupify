@@ -5,6 +5,7 @@ import {
   Plus, Minus as MinusIcon, ShoppingBag, ImageOff,
 } from 'lucide-react';
 import { money } from '../lib/format.js';
+import { swatchBackground } from '../../../server/src/variants.js';
 import { BLOCKS, resolveBlock } from './registry.js';
 
 export const ICONS = { truck: Truck, refresh: RefreshCw, shield: ShieldCheck, leaf: Leaf, heart: Heart, star: Star, gift: Gift, clock: Clock, sparkles: Sparkles, package: Package, globe: Globe, award: Award, zap: Zap, smile: Smile, lock: Lock, phone: Phone };
@@ -54,11 +55,18 @@ export function ProductCard({ p, ctx, style = 'minimal' }) {
   const cur = ctx.store?.currency;
   const sale = p.compareAtPrice && p.compareAtPrice > p.price;
   const soldOut = p.trackStock && p.stock <= 0;
+  // Pointing at a colour swatch previews that colour's photo; the link then opens the product with it selected.
+  const [color, setColor] = useState(null);
+  const ci = p.options?.findIndex((o) => o.display === 'swatch') ?? -1;
+  const pick = color != null && ci >= 0
+    ? p.variants.find((v) => v.values[ci] === color && (!p.trackStock || v.stock > 0)) || p.variants.find((v) => v.values[ci] === color)
+    : null;
+  const image = pick?.image || p.images?.[0];
   return (
-    <SLink to={`/products/${p.slug}`} ctx={ctx} className={`sf-card sf-card-${style}`}>
+    <SLink to={`/products/${p.slug}${pick ? `?variant=${pick.id}` : ''}`} ctx={ctx} className={`sf-card sf-card-${style}`}>
       <div className="sf-card-media">
-        <Img src={p.images?.[0]} alt={p.title} />
-        {p.images?.[1] && <Img className="sf-card-alt" src={p.images[1]} alt="" />}
+        <Img src={image} alt={p.title} />
+        {!pick && p.images?.[1] && <Img className="sf-card-alt" src={p.images[1]} alt="" />}
         {sale && !soldOut && <span className="sf-badge">Oferta</span>}
         {soldOut && <span className="sf-badge sf-badge-muted">Agotado</span>}
       </div>
@@ -68,25 +76,39 @@ export function ProductCard({ p, ctx, style = 'minimal' }) {
           <span>{p.priceVaries ? 'Desde ' : ''}{money(p.price, cur)}</span>
           {sale && <s>{money(p.compareAtPrice, cur)}</s>}
         </div>
-        <CardSwatches p={p} />
+        <CardOptions p={p} ci={ci} color={color} onColor={setColor} />
       </div>
     </SLink>
   );
 }
 
-/** Colour dots (or option count) under a product card. */
-function CardSwatches({ p }) {
-  const opt = p.options?.find((o) => o.display === 'swatch');
-  if (opt) {
+/** Under a product card: colour swatches (interactive) or the first option's values as small chips. */
+function CardOptions({ p, ci, color, onColor }) {
+  if (ci >= 0) {
+    const opt = p.options[ci];
+    const MAX = 6;
     return (
-      <div className="sf-card-swatches" aria-label={`${opt.values.length} colores`}>
-        {opt.values.slice(0, 5).map((v) => <span key={v} title={v} style={{ background: opt.swatches?.[v] || '#ccc' }} />)}
-        {opt.values.length > 5 && <em>+{opt.values.length - 5}</em>}
+      <div className="sf-card-swatches" onMouseLeave={() => onColor(null)}>
+        {opt.values.slice(0, MAX).map((v) => (
+          <span key={v} role="img" aria-label={v} title={v} className={color === v ? 'on' : ''}
+            onMouseEnter={() => onColor(v)} onFocus={() => onColor(v)}>
+            <i style={{ background: swatchBackground(opt.swatches?.[v]) }} />
+          </span>
+        ))}
+        {opt.values.length > MAX && <em>+{opt.values.length - MAX}</em>}
+        <small>{color || `${opt.values.length} ${opt.values.length === 1 ? 'color' : 'colores'}`}</small>
       </div>
     );
   }
   const first = p.options?.[0];
-  return first ? <div className="sf-card-options">{first.name}: {first.values.slice(0, 4).join(' · ')}{first.values.length > 4 ? ' …' : ''}</div> : null;
+  if (!first) return null;
+  const MAX = 5;
+  return (
+    <div className="sf-card-chips" aria-label={first.name}>
+      {first.values.slice(0, MAX).map((v) => <span key={v}>{v}</span>)}
+      {first.values.length > MAX && <em>+{first.values.length - MAX}</em>}
+    </div>
+  );
 }
 
 function SectionHead({ title, subtitle, align = 'center' }) {

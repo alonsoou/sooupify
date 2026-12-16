@@ -1,7 +1,7 @@
 // Creates a demo account with two stores (watches + home goods) and sample orders.
 //   email: demo@sooupify.app  ·  password: demo1234
 import { db, tx } from './db.js';
-import { THEMES, templatePages, templateProducts } from './templates.js';
+import { DEFAULT_CURRENCY, DEFAULT_SETTINGS, SAMPLE_CUSTOMERS, THEMES, templatePages, templateProducts } from './templates.js';
 import { hashPassword, uid, uniqueSlug } from './util.js';
 import { variantTitle } from './variants.js';
 
@@ -11,14 +11,13 @@ if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) {
   process.exit(0);
 }
 
-const NAMES = ['Lucía Martín', 'Javier Ruiz', 'Ana Pérez', 'Marta Gil', 'Pablo Soto', 'Elena Vidal', 'Diego Lara'];
 const STATUSES = ['paid', 'paid', 'fulfilled', 'fulfilled', 'fulfilled', 'pending', 'cancelled'];
 
 function createStore(userId, { name, slug, template, description, instagram }) {
   const storeId = uid();
-  db.prepare('INSERT INTO stores (id, owner_id, name, slug, theme, settings, description) VALUES (?,?,?,?,?,?,?)').run(
-    storeId, userId, name, uniqueSlug('stores', slug), JSON.stringify(THEMES[template]),
-    JSON.stringify({ shippingRate: 495, freeShippingOver: 5000, contactEmail: email, footerText: '', social: { instagram } }), description,
+  db.prepare('INSERT INTO stores (id, owner_id, name, slug, currency, theme, settings, description) VALUES (?,?,?,?,?,?,?,?)').run(
+    storeId, userId, name, uniqueSlug('stores', slug), DEFAULT_CURRENCY, JSON.stringify(THEMES[template]),
+    JSON.stringify({ ...DEFAULT_SETTINGS, contactEmail: email, social: { ...DEFAULT_SETTINGS.social, instagram } }), description,
   );
   for (const p of templatePages(template, name)) {
     db.prepare('INSERT INTO pages (id, store_id, title, slug, blocks, is_home, in_nav, position) VALUES (?,?,?,?,?,?,?,?)')
@@ -44,12 +43,12 @@ function createStore(userId, { name, slug, template, description, instagram }) {
       };
     });
     const subtotal = items.reduce((a, x) => a + x.price * x.quantity, 0);
-    const shipping = subtotal >= 5000 ? 0 : 495;
-    const n = NAMES[i % NAMES.length];
+    const shipping = subtotal >= DEFAULT_SETTINGS.freeShippingOver ? 0 : DEFAULT_SETTINGS.shippingRate;
+    const [n, address, city, zip] = SAMPLE_CUSTOMERS[i % SAMPLE_CUSTOMERS.length];
     db.prepare(`INSERT INTO orders (id, store_id, number, customer, items, subtotal, shipping, total, status, created_at)
       VALUES (?,?,?,?,?,?,?,?,?, datetime('now', ?))`).run(
       uid(), storeId, 1001 + i,
-      JSON.stringify({ name: n, email: `${n.split(' ')[0].toLowerCase()}@ejemplo.com`, address: 'Calle Mayor 12', city: 'Madrid', zip: '28013', country: 'España' }),
+      JSON.stringify({ name: n, email: `${n.split(' ')[0].toLowerCase()}@ejemplo.com`, address, city, zip, country: 'México' }),
       JSON.stringify(items), subtotal, shipping, subtotal + shipping, STATUSES[i % STATUSES.length], `-${Math.floor((i * 13) / 18)} days`,
     );
   }
