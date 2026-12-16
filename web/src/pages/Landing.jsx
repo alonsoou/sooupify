@@ -3,6 +3,8 @@ import {
   ArrowRight, Check, CreditCard, LayoutGrid, MousePointer2, Package, Palette, Smartphone, Sparkles, Undo2, Zap,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
+import { DEMO } from '../lib/env.js';
+import { appUrl } from '../lib/env.js';
 
 export function Brand({ to = '/' }) {
   return (
@@ -76,12 +78,14 @@ export default function Landing() {
       </header>
 
       <section className="l-hero">
-        <div className="l-pill"><b>Nuevo</b> Editor visual con vista móvil en tiempo real</div>
+        {DEMO
+          ? <div className="l-pill"><b>Demo en vivo</b> Pruébalo todo: tus datos se guardan solo en este navegador</div>
+          : <div className="l-pill"><b>Nuevo</b> Editor visual con vista móvil en tiempo real</div>}
         <h1>Tu tienda online,<br /><em>diseñada a tu manera.</em></h1>
         <p>Sooupify une la potencia de una plataforma de e‑commerce con la libertad de un constructor visual. Sin código, sin plantillas rígidas.</p>
         <div className="l-cta">
           <Link className="btn btn-primary btn-lg" to={cta}>Crear mi tienda gratis <ArrowRight size={16} /></Link>
-          <a className="btn btn-lg" href="/s/casa-nordica" target="_blank" rel="noreferrer">Ver tienda de ejemplo</a>
+          <a className="btn btn-lg" href={appUrl('/s/tempo')} target="_blank" rel="noreferrer">Ver tienda de ejemplo</a>
         </div>
       </section>
 
@@ -96,7 +100,7 @@ export default function Landing() {
             <h3>Gestión de comercio</h3>
             <p className="muted" style={{ margin: 0 }}>Todo lo que necesitas para vender desde el primer día.</p>
             <ul>
-              {['Catálogo con imágenes, ofertas y categorías', 'Inventario y alertas de stock bajo', 'Pedidos con estados y datos de cliente', 'Checkout optimizado y carrito lateral', 'Panel con ventas y productos top'].map((t) => <li key={t}><Check size={16} />{t}</li>)}
+              {['Variantes: tallas, colores, correas y más', 'Catálogo con imágenes, ofertas y categorías', 'Inventario y alertas de stock bajo', 'Pedidos con estados y datos de cliente', 'Checkout optimizado y carrito lateral', 'Panel con ventas y productos top'].map((t) => <li key={t}><Check size={16} />{t}</li>)}
             </ul>
           </div>
           <div className="l-panel l-dark">
@@ -125,13 +129,13 @@ export default function Landing() {
         <p>Empieza gratis. Crece cuando tu negocio crezca.</p>
         <div className="l-pricing">
           {[
-            ['Inicio', '0 €', 'Para probar y lanzar', ['1 tienda', 'Hasta 25 productos', 'Editor visual completo', 'Subdominio Sooupify'], false],
-            ['Pro', '12 €', 'Para negocios en marcha', ['3 tiendas', 'Productos ilimitados', 'Dominio propio', 'Sin marca Sooupify', 'Soporte prioritario'], true],
-            ['Escala', '39 €', 'Para equipos y marcas', ['Tiendas ilimitadas', 'Usuarios del equipo', 'Analítica avanzada', 'API y webhooks'], false],
+            ['Inicio', '$0', 'Para probar y lanzar', ['1 tienda', 'Hasta 25 productos', 'Editor visual completo', 'Subdominio Sooupify'], false],
+            ['Pro', '$249', 'Para negocios en marcha', ['3 tiendas', 'Productos ilimitados', 'Dominio propio', 'Sin marca Sooupify', 'Soporte prioritario'], true],
+            ['Escala', '$699', 'Para equipos y marcas', ['Tiendas ilimitadas', 'Usuarios del equipo', 'Analítica avanzada', 'API y webhooks'], false],
           ].map(([n, p, d, feats, hl]) => (
             <div key={n} className={`l-price ${hl ? 'hl' : ''}`}>
               <div><strong>{n}</strong><div className="muted">{d}</div></div>
-              <div><span className="amount">{p}</span><span className="muted">/mes</span></div>
+              <div><span className="amount">{p}</span><span className="muted"> MXN/mes</span></div>
               <ul>{feats.map((f) => <li key={f}><Check size={15} />{f}</li>)}</ul>
               <Link className={`btn btn-block ${hl ? 'btn-primary' : ''}`} to={cta}>Empezar</Link>
             </div>

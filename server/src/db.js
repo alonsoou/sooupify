@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS stores (
   name TEXT NOT NULL,
   slug TEXT NOT NULL UNIQUE,
   description TEXT NOT NULL DEFAULT '',
-  currency TEXT NOT NULL DEFAULT 'EUR',
+  currency TEXT NOT NULL DEFAULT 'MXN',
   logo TEXT NOT NULL DEFAULT '',
   theme TEXT NOT NULL DEFAULT '{}',
   settings TEXT NOT NULL DEFAULT '{}',
@@ -84,6 +84,11 @@ CREATE INDEX IF NOT EXISTS idx_pages_store ON pages(store_id);
 CREATE INDEX IF NOT EXISTS idx_orders_store ON orders(store_id, created_at);
 `);
 
+// Migrations for databases created before product variants existed.
+const productCols = db.prepare('PRAGMA table_info(products)').all().map((c) => c.name);
+if (!productCols.includes('options')) db.exec("ALTER TABLE products ADD COLUMN options TEXT NOT NULL DEFAULT '[]'");
+if (!productCols.includes('variants')) db.exec("ALTER TABLE products ADD COLUMN variants TEXT NOT NULL DEFAULT '[]'");
+
 export function tx(fn) {
   db.exec('BEGIN');
   try {
@@ -112,9 +117,12 @@ export function storeOut(s) {
 
 export function productOut(p) {
   if (!p) return null;
+  const variants = json(p.variants, []);
   return {
     id: p.id, title: p.title, slug: p.slug, description: p.description,
     price: p.price, compareAtPrice: p.compare_at_price, images: json(p.images, []),
+    options: json(p.options, []), variants,
+    priceVaries: variants.some((v) => v.price !== variants[0].price),
     stock: p.stock, trackStock: !!p.track_stock, sku: p.sku, category: p.category,
     status: p.status, createdAt: p.created_at,
   };

@@ -3,6 +3,7 @@ import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { AlertTriangle, ArrowUpRight, Package, Paintbrush, ShoppingCart, TrendingUp, Wallet } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { money, date, ORDER_STATUS } from '../lib/format.js';
+import { appUrl } from '../lib/env.js';
 
 export default function Overview() {
   const { store } = useOutletContext();
@@ -19,7 +20,7 @@ export default function Overview() {
       <div className="page-head">
         <div><h1>Inicio</h1><p>Así va <strong>{store.name}</strong>.</p></div>
         <div className="row">
-          <a className="btn" href={`/s/${store.slug}`} target="_blank" rel="noreferrer"><ArrowUpRight size={15} />Ver tienda</a>
+          <a className="btn" href={appUrl(`/s/${store.slug}`)} target="_blank" rel="noreferrer"><ArrowUpRight size={15} />Ver tienda</a>
           <Link className="btn btn-primary" to={`/app/${store.id}/builder`}><Paintbrush size={15} />Personalizar</Link>
         </div>
       </div>

@@ -78,8 +78,8 @@ export function OrderDetail() {
           <table className="table">
             <tbody>
               {o.items.map((i) => (
-                <tr key={i.productId}>
-                  <td><div className="row">{i.image ? <img className="thumb" src={i.image} alt="" /> : <div className="thumb" />}<span style={{ fontWeight: 500 }}>{i.title}</span></div></td>
+                <tr key={`${i.productId}:${i.variantId || ''}`}>
+                  <td><div className="row">{i.image ? <img className="thumb" src={i.image} alt="" /> : <div className="thumb" />}<div><div style={{ fontWeight: 500 }}>{i.title}</div>{i.variantTitle && <div className="small muted">{i.variantTitle}</div>}</div></div></td>
                   <td className="muted">{money(i.price, store.currency)} × {i.quantity}</td>
                   <td className="num">{money(i.price * i.quantity, store.currency)}</td>
                 </tr>

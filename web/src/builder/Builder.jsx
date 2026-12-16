@@ -11,6 +11,7 @@ import { BLOCKS, CATEGORIES, STYLE_FIELDS, ADVANCED_FIELDS, createBlock, newId, 
 import { BlockView } from '../blocks/Blocks.jsx';
 import { StoreFooter, StoreHeader } from '../storefront/Chrome.jsx';
 import { FieldInput } from './Fields.jsx';
+import { appUrl } from '../lib/env.js';
 
 const PRESETS = [
   { name: 'Minimal', colors: { primary: '#111111', background: '#ffffff', surface: '#f5f5f4', text: '#111111', muted: '#6b6b6b', accent: '#d4d4d4' }, fontHeading: 'Inter', fontBody: 'Inter' },
@@ -198,7 +199,7 @@ export default function Builder() {
           <button className="btn btn-ghost btn-icon" onClick={doc.undo} disabled={!doc.canUndo} title="Deshacer (Ctrl+Z)"><Undo2 size={16} /></button>
           <button className="btn btn-ghost btn-icon" onClick={doc.redo} disabled={!doc.canRedo} title="Rehacer (Ctrl+Shift+Z)"><Redo2 size={16} /></button>
           <div className="b-sep" />
-          <a className="btn btn-sm" href={`/s/${store.slug}${pagePath}`} target="_blank" rel="noreferrer"><Eye size={14} />Ver</a>
+          <a className="btn btn-sm" href={appUrl(`/s/${store.slug}${pagePath}`)} target="_blank" rel="noreferrer"><Eye size={14} />Ver</a>
           <button className="btn btn-sm btn-primary" onClick={save} disabled={!dirty || saving}><Save size={14} />{saving ? 'Guardando…' : 'Guardar'}</button>
         </div>
       </div>

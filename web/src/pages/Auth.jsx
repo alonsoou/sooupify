@@ -13,6 +13,11 @@ export default function Auth({ mode }) {
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
+  const demo = async () => {
+    setBusy(true); setError('');
+    try { await login('demo@sooupify.app', 'demo1234'); navigate('/app'); } catch (err) { setError(err.message); setBusy(false); }
+  };
+
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setError('');
@@ -40,6 +45,8 @@ export default function Auth({ mode }) {
           {error && <div className="error-box">{error}</div>}
           <button className="btn btn-primary btn-lg btn-block" disabled={busy}>{busy ? 'Un momento…' : isLogin ? 'Iniciar sesión' : 'Crear cuenta'}</button>
         </form>
+        <div className="row"><div className="divider grow" /><span className="small muted">o</span><div className="divider grow" /></div>
+        <button type="button" className="btn btn-lg btn-block" onClick={demo} disabled={busy}>Entrar con la cuenta demo</button>
         <p className="muted" style={{ margin: 0 }}>
           {isLogin ? <>¿No tienes cuenta? <Link to="/register">Regístrate</Link></> : <>¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link></>}
         </p>

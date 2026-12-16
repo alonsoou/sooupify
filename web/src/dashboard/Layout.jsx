@@ -5,6 +5,7 @@ import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useToast } from '../ui/ui.jsx';
 import { Brand } from '../pages/Landing.jsx';
+import { appUrl } from '../lib/env.js';
 
 export default function DashboardLayout() {
   const { storeId } = useParams();
@@ -61,7 +62,7 @@ export default function DashboardLayout() {
           <div className="nav-label">Tienda online</div>
           <NavLink to={`${base}/pages`}><FileText size={17} />Páginas</NavLink>
           <Link to={`${base}/builder`}><Paintbrush size={17} />Editor visual</Link>
-          <a href={`/s/${store.slug}`} target="_blank" rel="noreferrer"><ExternalLink size={17} />Ver tienda</a>
+          <a href={appUrl(`/s/${store.slug}`)} target="_blank" rel="noreferrer"><ExternalLink size={17} />Ver tienda</a>
           <div className="nav-label">Configuración</div>
           <NavLink to={`${base}/settings`}><Settings size={17} />Ajustes</NavLink>
         </nav>
